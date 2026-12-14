@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { WeldingRecord, weldingStorage } from '../services/weldingStorage';
+import { type WeldingRecord, weldingStorage } from '../services/weldingStorage';
 
 interface WeldingFormProps {
   authorName: string;
