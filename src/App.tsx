@@ -1,5 +1,5 @@
 import WeldingDashboard from './components/WeldingDashboard'
-import React, { useState } from 'react'
+import { useState } from 'react'
 import './App.css'
 import Logo from './components/Logo'
 import RegistrationForm from './components/RegistrationForm'
