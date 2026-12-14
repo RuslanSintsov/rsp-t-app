@@ -1,24 +1,78 @@
 import React, { useState } from 'react';
-import { type WeldingRecord, weldingStorage } from '../services/weldingStorage';
+import {
+  type WeldingRecord,
+  type ChemicalComposition,
+  type ChemElementKey,
+  EMPTY_CHEMISTRY,
+  calcAverage,
+  calcOxygenAvg,
+  weldingStorage,
+} from '../services/weldingStorage';
+import ChemistryGrid from './ChemistryGrid';
 
 interface WeldingFormProps {
   authorName: string;
+  initialRecord?: WeldingRecord | null;
   onSave: (record: WeldingRecord) => void;
   onCancel: () => void;
 }
 
-const WeldingForm: React.FC<WeldingFormProps> = ({ authorName, onSave, onCancel }) => {
-  const [jointNumber, setJointNumber] = useState('');
-  const [railType, setRailType] = useState('Р65');
-  const [recipeName, setRecipeName] = useState('');
-  const [componentChanges, setComponentChanges] = useState('');
-  const [preheatTime, setPreheatTime] = useState('');
-  const [reactionTime, setReactionTime] = useState('');
-  const [pouringTime, setPouringTime] = useState('');
-  const [status, setStatus] = useState<'passed' | 'testing' | 'rejected'>('testing');
-  const [fracturePhoto, setFracturePhoto] = useState('');
-  const [videoUrl, setVideoUrl] = useState('');
-  const [notes, setNotes] = useState('');
+const WeldingForm: React.FC<WeldingFormProps> = ({
+  authorName,
+  initialRecord,
+  onSave,
+  onCancel,
+}) => {
+  const [date, setDate] = useState(
+    initialRecord?.date || new Date().toISOString().split('T')[0]
+  );
+  const [sampleName, setSampleName] = useState(initialRecord?.sampleName || '');
+  const [gateCount, setGateCount] = useState(initialRecord?.gateCount || '2');
+  const [reactionTime, setReactionTime] = useState(initialRecord?.reactionTime || '');
+  const [pouringTime, setPouringTime] = useState(initialRecord?.pouringTime || '');
+
+  const [hardnessValues, setHardnessValues] = useState(initialRecord?.hardnessValues || '');
+  const [loadKn, setLoadKn] = useState(initialRecord?.loadKn || '');
+  const [deflectionMm, setDeflectionMm] = useState(initialRecord?.deflectionMm || '');
+  const [loadingSide, setLoadingSide] = useState<'головка' | 'подошва'>(
+    initialRecord?.loadingSide || 'головка'
+  );
+  const [hasDefects, setHasDefects] = useState<'Да' | 'Нет'>(
+    initialRecord?.hasDefects || 'Нет'
+  );
+
+  const [scaleProducer, setScaleProducer] = useState(initialRecord?.scaleProducer || 'ЯМЗ');
+  const [oxygenBalance063, setOxygenBalance063] = useState(
+    initialRecord?.oxygenBalance063 || ''
+  );
+  const [oxygenBalance045, setOxygenBalance045] = useState(
+    initialRecord?.oxygenBalance045 || ''
+  );
+  const [componentChanges, setComponentChanges] = useState(
+    initialRecord?.componentChanges || ''
+  );
+  const [status, setStatus] = useState<'passed' | 'testing' | 'rejected'>(
+    initialRecord?.status || 'testing'
+  );
+
+  const [chemistry, setChemistry] = useState<ChemicalComposition>(
+    initialRecord?.chemistry || { ...EMPTY_CHEMISTRY }
+  );
+  const [showChem, setShowChem] = useState(false);
+
+  const [fracturePhoto, setFracturePhoto] = useState(initialRecord?.fracturePhoto || '');
+  const [videoUrl, setVideoUrl] = useState(initialRecord?.videoUrl || '');
+  const [loadGraphUrl, setLoadGraphUrl] = useState(
+    (initialRecord as WeldingRecord & { loadGraphUrl?: string })?.loadGraphUrl || ''
+  );
+  const [notes, setNotes] = useState(initialRecord?.notes || '');
+
+  const hardnessAvg = calcAverage(hardnessValues);
+  const oxygenBalanceAvg = calcOxygenAvg(oxygenBalance063, oxygenBalance045);
+
+  const handleChemChange = (el: ChemElementKey, val: string) => {
+    setChemistry((prev) => ({ ...prev, [el]: val }));
+  };
 
   const handlePhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -29,57 +83,150 @@ const WeldingForm: React.FC<WeldingFormProps> = ({ authorName, onSave, onCancel 
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!jointNumber.trim() || !recipeName.trim()) {
-      alert('Укажите номер стыка/партии и название рецепта');
+    if (!sampleName.trim()) {
+      alert('Укажите наименование образца');
       return;
     }
 
-    onSave({
-      id: Date.now().toString(),
-      date: new Date().toISOString().split('T')[0],
-      jointNumber: jointNumber.trim(),
-      railType,
-      recipeName: recipeName.trim(),
-      componentChanges: componentChanges.trim() || 'Стандартный состав без изменений',
-      preheatTime: preheatTime.trim() || '—',
+    const recordToSave: WeldingRecord & { loadGraphUrl?: string } = {
+      id: initialRecord?.id || Date.now().toString(),
+      date,
+      sampleName: sampleName.trim(),
+      gateCount: gateCount.trim() || '2',
       reactionTime: reactionTime.trim() || '—',
       pouringTime: pouringTime.trim() || '—',
+      hardnessValues: hardnessValues.trim(),
+      hardnessAvg,
+      loadKn: loadKn.trim() || '—',
+      deflectionMm: deflectionMm.trim() || '—',
+      loadingSide,
+      hasDefects,
+      scaleProducer: scaleProducer.trim() || '—',
+      oxygenBalance063: oxygenBalance063.trim() || '—',
+      oxygenBalance045: oxygenBalance045.trim() || '—',
+      oxygenBalanceAvg,
+      componentChanges: componentChanges.trim() || 'Без изменений',
       status,
+      chemistry,
       fracturePhoto: fracturePhoto || undefined,
       videoUrl: videoUrl.trim() || undefined,
+      loadGraphUrl: loadGraphUrl.trim() || undefined,
       notes: notes.trim(),
-      author: authorName,
-    });
-  };
+      author: initialRecord?.author || authorName,
+    };
 
+    onSave(recordToSave);
+  };
   return (
     <form className="welding-form" onSubmit={handleSubmit}>
-      <h3>Фиксация параметров сварки</h3>
+      <h3>{initialRecord ? 'Редактирование образца' : 'Новый экспериментальный образец'}</h3>
 
+      <div className="wf-row-2">
+        <div className="wf-group">
+          <label>Наименование образца *</label>
+          <input
+            type="text"
+            placeholder="РТ62 Т2180 1"
+            value={sampleName}
+            onChange={(e) => setSampleName(e.target.value)}
+            required
+          />
+        </div>
+        <div className="wf-group">
+          <label>Дата сварки</label>
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+        </div>
+      </div>
+
+      <div className="wf-section-title">Процесс сварки</div>
+      <div className="wf-row-3">
+        <div className="wf-group">
+          <label>Литник (шт)</label>
+          <input
+            type="number"
+            value={gateCount}
+            onChange={(e) => setGateCount(e.target.value)}
+          />
+        </div>
+        <div className="wf-group">
+          <label>Реакция (с)</label>
+          <input
+            type="number"
+            step="0.1"
+            placeholder="21"
+            value={reactionTime}
+            onChange={(e) => setReactionTime(e.target.value)}
+          />
+        </div>
+        <div className="wf-group">
+          <label>Слив (с)</label>
+          <input
+            type="number"
+            step="0.1"
+            placeholder="8"
+            value={pouringTime}
+            onChange={(e) => setPouringTime(e.target.value)}
+          />
+        </div>
+      </div>
+
+      <div className="wf-section-title">Твердость и статические испытания</div>
       <div className="wf-group">
-        <label>Номер стыка / партии *</label>
+        <label>
+          Твердость (HB) через пробел — <b>СРЗНАЧ: {hardnessAvg}</b>
+        </label>
         <input
           type="text"
-          placeholder="Например: Стык №15 (Партия 09)"
-          value={jointNumber}
-          onChange={(e) => setJointNumber(e.target.value)}
-          required
+          placeholder="248 278 213 228 245 268 238 247"
+          value={hardnessValues}
+          onChange={(e) => setHardnessValues(e.target.value)}
         />
       </div>
 
       <div className="wf-row-2">
         <div className="wf-group">
-          <label>Тип рельса</label>
-          <select value={railType} onChange={(e) => setRailType(e.target.value)}>
-            <option value="Р65">Р65</option>
-            <option value="Р65 (ДТ350)">Р65 (ДТ350)</option>
-            <option value="Р50">Р50</option>
-            <option value="Р75">Р75</option>
+          <label>Нагрузка (кН)</label>
+          <input
+            type="text"
+            placeholder="1155.5"
+            value={loadKn}
+            onChange={(e) => setLoadKn(e.target.value)}
+          />
+        </div>
+        <div className="wf-group">
+          <label>Стрела прогиба (мм)</label>
+          <input
+            type="text"
+            placeholder="12.9"
+            value={deflectionMm}
+            onChange={(e) => setDeflectionMm(e.target.value)}
+          />
+        </div>
+      </div>
+
+      <div className="wf-row-3">
+        <div className="wf-group">
+          <label>Нагружение</label>
+          <select
+            value={loadingSide}
+            onChange={(e) => setLoadingSide(e.target.value as 'головка' | 'подошва')}
+          >
+            <option value="головка">головка</option>
+            <option value="подошва">подошва</option>
           </select>
         </div>
-
         <div className="wf-group">
-          <label>Статус испытания</label>
+          <label>Дефекты</label>
+          <select
+            value={hasDefects}
+            onChange={(e) => setHasDefects(e.target.value as 'Да' | 'Нет')}
+          >
+            <option value="Нет">Нет</option>
+            <option value="Да">Да</option>
+          </select>
+        </div>
+        <div className="wf-group">
+          <label>Итог / Статус</label>
           <select
             value={status}
             onChange={(e) => setStatus(e.target.value as WeldingRecord['status'])}
@@ -91,60 +238,64 @@ const WeldingForm: React.FC<WeldingFormProps> = ({ authorName, onSave, onCancel 
         </div>
       </div>
 
-      <div className="wf-group">
-        <label>Рецепт термитной смеси *</label>
-        <input
-          type="text"
-          placeholder="Например: ТМ-45 (опытный №2)"
-          value={recipeName}
-          onChange={(e) => setRecipeName(e.target.value)}
-          required
-        />
-      </div>
-
-      <div className="wf-group">
-        <label>Изменения компонентов и пропорций</label>
-        <textarea
-          rows={2}
-          placeholder="Что меняли в составе (алюминий, окалина, ферросплавы, фракция...)"
-          value={componentChanges}
-          onChange={(e) => setComponentChanges(e.target.value)}
-        />
+      <div className="wf-section-title">Окалина и компоненты</div>
+      <div className="wf-row-2">
+        <div className="wf-group">
+          <label>Производитель окалины</label>
+          <input
+            type="text"
+            placeholder="ЯМЗ / Ворсино / СИНТЗ"
+            value={scaleProducer}
+            onChange={(e) => setScaleProducer(e.target.value)}
+          />
+        </div>
+        <div className="wf-group">
+          <label>Изменения компонентов</label>
+          <input
+            type="text"
+            placeholder="Партия № 4"
+            value={componentChanges}
+            onChange={(e) => setComponentChanges(e.target.value)}
+          />
+        </div>
       </div>
 
       <div className="wf-row-3">
         <div className="wf-group">
-          <label>Подогрев (с)</label>
+          <label>КБ 0.63 (%)</label>
           <input
-            type="number"
-            step="0.1"
-            placeholder="180"
-            value={preheatTime}
-            onChange={(e) => setPreheatTime(e.target.value)}
+            type="text"
+            placeholder="28.08"
+            value={oxygenBalance063}
+            onChange={(e) => setOxygenBalance063(e.target.value)}
           />
         </div>
         <div className="wf-group">
-          <label>Реакция (с)</label>
+          <label>КБ 0.45 (%)</label>
           <input
-            type="number"
-            step="0.1"
-            placeholder="14.5"
-            value={reactionTime}
-            onChange={(e) => setReactionTime(e.target.value)}
+            type="text"
+            placeholder="28.22"
+            value={oxygenBalance045}
+            onChange={(e) => setOxygenBalance045(e.target.value)}
           />
         </div>
         <div className="wf-group">
-          <label>Слив (с)</label>
-          <input
-            type="number"
-            step="0.1"
-            placeholder="4.0"
-            value={pouringTime}
-            onChange={(e) => setPouringTime(e.target.value)}
-          />
+          <label>Средний КБ</label>
+          <input type="text" value={oxygenBalanceAvg} readOnly className="wf-readonly" />
         </div>
       </div>
 
+      <button
+        type="button"
+        className="wf-chem-toggle"
+        onClick={() => setShowChem(!showChem)}
+      >
+        {showChem ? '▲ Скрыть химанализ (16 элементов)' : '▼ Ввести химанализ (16 элементов)'}
+      </button>
+
+      {showChem && <ChemistryGrid chemistry={chemistry} onChange={handleChemChange} />}
+
+      <div className="wf-section-title">Фото, видео, PDF-график и примечания</div>
       <div className="wf-group">
         <label>Фото излома (с камеры или галереи)</label>
         <input type="file" accept="image/*" onChange={handlePhoto} />
@@ -159,7 +310,7 @@ const WeldingForm: React.FC<WeldingFormProps> = ({ authorName, onSave, onCancel 
       </div>
 
       <div className="wf-group">
-        <label>Ссылка на видео сварки</label>
+        <label>Ссылка на видео реакции</label>
         <input
           type="url"
           placeholder="https://yandex.ru..."
@@ -169,10 +320,20 @@ const WeldingForm: React.FC<WeldingFormProps> = ({ authorName, onSave, onCancel 
       </div>
 
       <div className="wf-group">
-        <label>Примечания (твердость, дефекты)</label>
+        <label>Ссылка на PDF графика нагружения</label>
+        <input
+          type="url"
+          placeholder="https://yandex.ru..."
+          value={loadGraphUrl}
+          onChange={(e) => setLoadGraphUrl(e.target.value)}
+        />
+      </div>
+
+      <div className="wf-group">
+        <label>Примечания</label>
         <textarea
-          rows={2}
-          placeholder="Результаты изгиба, замеры твердости..."
+          rows={3}
+          placeholder="Доработка формы, температура смеси, характер излома..."
           value={notes}
           onChange={(e) => setNotes(e.target.value)}
         />
@@ -180,7 +341,7 @@ const WeldingForm: React.FC<WeldingFormProps> = ({ authorName, onSave, onCancel 
 
       <div className="wf-actions">
         <button type="submit" className="wf-btn-primary">
-          Сохранить сварку
+          {initialRecord ? 'Сохранить изменения' : 'Сохранить образец'}
         </button>
         <button type="button" className="wf-btn-secondary" onClick={onCancel}>
           Отмена
