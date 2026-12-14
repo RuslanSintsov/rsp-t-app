@@ -1,0 +1,394 @@
+.wd-container,
+.wd-container * {
+  box-sizing: border-box;
+}
+
+.wd-container {
+  width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 0.75rem;
+  text-align: left;
+  color: #1e293b;
+}
+
+/* Статистика */
+.wd-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.wd-stat-card {
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 0.75rem 0.5rem;
+  text-align: center;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.wd-stat-num {
+  display: block;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.wd-green { color: #16a34a; }
+.wd-red { color: #dc2626; }
+
+.wd-stat-lbl {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+/* Вкладки */
+.wd-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.wd-tab {
+  padding: 0.65rem 0.4rem;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #334155;
+  cursor: pointer;
+}
+
+.wd-tab.active {
+  background: #0066cc;
+  color: #ffffff;
+  border-color: #0066cc;
+}
+
+.wd-tab-add.active {
+  background: #16a34a;
+  border-color: #16a34a;
+}
+
+/* Поиск и фильтры */
+.wd-search {
+  width: 100%;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font-size: 16px;
+  margin-bottom: 0.5rem;
+}
+
+.wd-filters {
+  display: flex;
+  gap: 0.35rem;
+  margin-bottom: 0.75rem;
+  overflow-x: auto;
+}
+
+.wd-filters button {
+  padding: 0.35rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.wd-filters button.active {
+  background: #334155;
+  color: #ffffff;
+  border-color: #334155;
+}
+
+/* Карточки сварок */
+.wd-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.wd-card {
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 0.9rem;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.08);
+  cursor: pointer;
+  border-left: 4px solid #0066cc;
+}
+
+.wd-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.5rem;
+  margin-bottom: 0.4rem;
+}
+
+.wd-card-top h4 {
+  margin: 0.15rem 0 0;
+  font-size: 1.05rem;
+}
+
+.wd-date {
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.wd-badge {
+  padding: 0.2rem 0.55rem;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-passed { background: #dcfce7; color: #166534; }
+.badge-rejected { background: #fee2e2; color: #991b1b; }
+.badge-testing { background: #fef3c7; color: #92400e; }
+
+.wd-recipe-line {
+  font-size: 0.9rem;
+  margin-bottom: 0.5rem;
+}
+
+.wd-timings {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: #f8fafc;
+  border-radius: 6px;
+  padding: 0.45rem;
+  margin-bottom: 0.5rem;
+  text-align: center;
+}
+
+.wd-timings span {
+  display: block;
+  font-size: 0.7rem;
+  color: #64748b;
+}
+
+.wd-timings b {
+  font-size: 0.9rem;
+  color: #0f172a;
+}
+
+.wd-comp-text {
+  font-size: 0.85rem;
+  color: #475569;
+  margin: 0 0 0.5rem;
+}
+
+.wd-card-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.78rem;
+  color: #64748b;
+  border-top: 1px solid #f1f5f9;
+  padding-top: 0.4rem;
+}
+
+.wd-media-icons {
+  display: flex;
+  gap: 0.5rem;
+}
+
+/* Форма добавления */
+.welding-form {
+  background: #ffffff;
+  border-radius: 10px;
+  padding: 1rem;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.08);
+}
+
+.welding-form h3 {
+  margin-top: 0;
+  margin-bottom: 0.85rem;
+}
+
+.wf-group {
+  margin-bottom: 0.75rem;
+}
+
+.wf-group label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+
+.wf-group input,
+.wf-group select,
+.wf-group textarea {
+  width: 100%;
+  padding: 0.6rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 16px;
+}
+
+.wf-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+.wf-row-3 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.wf-photo-preview {
+  margin-top: 0.5rem;
+}
+
+.wf-photo-preview img {
+  width: 100%;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 6px;
+  display: block;
+  margin-bottom: 0.4rem;
+}
+
+.wf-photo-preview button {
+  background: #fee2e2;
+  color: #991b1b;
+  border: none;
+  padding: 0.35rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+}
+
+.wf-actions {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+
+.wf-btn-primary,
+.wf-btn-secondary {
+  flex: 1;
+  padding: 0.75rem;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+}
+
+.wf-btn-primary {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.wf-btn-secondary {
+  background: #e2e8f0;
+  color: #1e293b;
+}
+
+/* Вкладка рецептов */
+.wd-recipes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.wd-recipe-card {
+  background: #ffffff;
+  border-radius: 8px;
+  padding: 0.85rem;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.wd-recipe-head {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.35rem;
+}
+
+.wd-recipe-card p {
+  margin: 0 0 0.35rem;
+  font-size: 0.88rem;
+}
+
+/* Модальное окно */
+.wd-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+  z-index: 1000;
+}
+
+.wd-modal-card {
+  background: #ffffff;
+  border-radius: 12px;
+  padding: 1rem;
+  width: 100%;
+  max-width: 500px;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.wd-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.wd-modal-head h3 {
+  margin: 0;
+}
+
+.wd-modal-head button {
+  background: none;
+  border: none;
+  font-size: 1.3rem;
+  cursor: pointer;
+}
+
+.wd-modal-photo img {
+  width: 100%;
+  border-radius: 8px;
+  margin: 0.5rem 0;
+}
+
+.wd-video-btn {
+  display: block;
+  text-align: center;
+  background: #0066cc;
+  color: #ffffff;
+  text-decoration: none;
+  padding: 0.65rem;
+  border-radius: 8px;
+  font-weight: 600;
+  margin: 0.75rem 0;
+}
+
+.wd-modal-actions {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.75rem;
+}
+
+.wd-del-btn {
+  padding: 0.75rem 1rem;
+  background: #fee2e2;
+  color: #991b1b;
+  border: none;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
