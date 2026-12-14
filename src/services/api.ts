@@ -1,4 +1,4 @@
-// Интерфейсы (оставлены без изменений, чтобы ничего не сломать в компонентах)
+// Интерфейсы (оставлены без изменений)
 export interface IUser {
   id: string;
   username: string;
@@ -33,7 +33,6 @@ export interface IAuthResponse {
   message: string;
 }
 
-// Внутренний тип для хранения пользователя вместе с паролем в localStorage
 interface IStoredUser extends IUser {
   password: string;
 }
@@ -41,13 +40,38 @@ interface IStoredUser extends IUser {
 const USERS_STORAGE_KEY = 'rspt_registered_users';
 const TOKEN_STORAGE_KEY = 'token';
 
+// Общий аккаунт по умолчанию (работает на любом устройстве без регистрации)
+const DEFAULT_USERS: IStoredUser[] = [
+  {
+    id: 'default-admin-1',
+    username: 'sintsovro@rsp-m.ru',
+    email: 'sintsovro@rsp-m.ru',
+    password: 'Rspt2026',
+    role: 'Генеральный директор',
+    firstName: 'Руслан',
+    lastName: 'Синцов',
+    position: 'Руководитель',
+    department: 'РСП-Т',
+    isActive: true,
+  },
+];
+
 // Вспомогательные функции работы с localStorage
 const getStoredUsers = (): IStoredUser[] => {
   try {
     const raw = localStorage.getItem(USERS_STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const localUsers: IStoredUser[] = raw ? JSON.parse(raw) : [];
+
+    // Объединяем предустановленных пользователей с теми, кто зарегистрировался локально
+    const mergedUsers = [...DEFAULT_USERS];
+    for (const user of localUsers) {
+      if (!mergedUsers.some((u) => u.email.toLowerCase() === user.email.toLowerCase())) {
+        mergedUsers.push(user);
+      }
+    }
+    return mergedUsers;
   } catch {
-    return [];
+    return [...DEFAULT_USERS];
   }
 };
 
@@ -55,19 +79,17 @@ const saveStoredUsers = (users: IStoredUser[]) => {
   localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
 };
 
-// Небольшая задержка для имитации сетевого запроса
 const delay = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms));
 
-// API методы (полностью совместимы с остальным приложением)
+// API методы
 export const authApi = {
-  // Регистрация
+  // Регистрация нового локального пользователя
   async register(data: IRegistrationData): Promise<IAuthResponse> {
     await delay();
 
     const users = getStoredUsers();
     const emailNormalized = data.email.trim().toLowerCase();
 
-    // Проверка, не занят ли email
     if (users.some((u) => u.email.toLowerCase() === emailNormalized)) {
       throw {
         response: {
