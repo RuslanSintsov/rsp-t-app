@@ -1,35 +1,172 @@
+export interface ChemicalComposition {
+  Al: string;
+  C: string;
+  Cr: string;
+  Mn: string;
+  Mo: string;
+  Si: string;
+  V: string;
+  Cu: string;
+  Nb: string;
+  Ni: string;
+  P: string;
+  S: string;
+  Sn: string;
+  W: string;
+  Co: string;
+  Ti: string;
+}
+
+export type ChemElementKey = keyof ChemicalComposition;
+
+export const CHEM_ELEMENTS: ChemElementKey[] = [
+  'Al', 'C', 'Cr', 'Mn', 'Mo', 'Si', 'V', 'Cu',
+  'Nb', 'Ni', 'P', 'S', 'Sn', 'W', 'Co', 'Ti'
+];
+
+export const CHEM_TARGETS: Partial<Record<ChemElementKey, { label: string; min?: number; max?: number }>> = {
+  Al: { label: '0.07–0.2', min: 0.07, max: 0.2 },
+  C: { label: '0.4–0.7', min: 0.4, max: 0.7 },
+  Cr: { label: '0.2–0.8', min: 0.2, max: 0.8 },
+  Mn: { label: '≤ 0.8', max: 0.8 },
+  Mo: { label: '0.1–0.15', min: 0.1, max: 0.15 },
+  Si: { label: '0.6–0.8', min: 0.6, max: 0.8 },
+  V: { label: '0.10–0.15', min: 0.1, max: 0.15 },
+  P: { label: '< 0.020', max: 0.01999 },
+  S: { label: '< 0.020', max: 0.01999 },
+};
+
+export const EMPTY_CHEMISTRY: ChemicalComposition = {
+  Al: '', C: '', Cr: '', Mn: '', Mo: '', Si: '', V: '', Cu: '',
+  Nb: '', Ni: '', P: '', S: '', Sn: '', W: '', Co: '', Ti: ''
+};
+
+// Проверка, выходит ли элемент за целевой диапазон (поддерживает "< 0.001" и "> 0.8")
+export const isChemOutOfRange = (el: ChemElementKey, rawValue: string): boolean => {
+  const rule = CHEM_TARGETS[el];
+  if (!rule || !rawValue || !rawValue.trim()) return false;
+
+  const cleaned = rawValue.trim().replace(',', '.');
+  if (cleaned.startsWith('>')) {
+    const num = parseFloat(cleaned.slice(1));
+    return !isNaN(num) && rule.max !== undefined ? num >= rule.max : false;
+  }
+  if (cleaned.startsWith('<')) {
+    const num = parseFloat(cleaned.slice(1));
+    return !isNaN(num) && rule.min !== undefined ? num <= rule.min : false;
+  }
+
+  const num = parseFloat(cleaned);
+  if (isNaN(num)) return false;
+  if (rule.min !== undefined && num < rule.min) return true;
+  if (rule.max !== undefined && num > rule.max) return true;
+  return false;
+};
+
 export interface WeldingRecord {
   id: string;
   date: string;
-  jointNumber: string;
-  railType: string;
-  recipeName: string;
-  componentChanges: string;
-  preheatTime: string;
+  sampleName: string;
+  gateCount: string;
   reactionTime: string;
   pouringTime: string;
+  hardnessValues: string;
+  hardnessAvg: string;
+  loadKn: string;
+  deflectionMm: string;
+  loadingSide: 'головка' | 'подошва';
+  hasDefects: 'Да' | 'Нет';
+  scaleProducer: string;
+  oxygenBalance063: string;
+  oxygenBalance045: string;
+  oxygenBalanceAvg: string;
+  componentChanges: string;
   status: 'passed' | 'testing' | 'rejected';
+  chemistry: ChemicalComposition;
   fracturePhoto?: string;
   videoUrl?: string;
   notes: string;
   author: string;
 }
 
-const STORAGE_KEY = 'rspt_welding_records';
+const STORAGE_KEY = 'rspt_welding_records_v3';
+
+export const calcAverage = (raw: string): string => {
+  const nums = raw
+    .replace(/,/g, '.')
+    .split(/[\s;]+/)
+    .map((n) => parseFloat(n))
+    .filter((n) => !isNaN(n));
+  if (nums.length === 0) return '—';
+  const sum = nums.reduce((acc, v) => acc + v, 0);
+  return (sum / nums.length).toFixed(1).replace(/\.0$/, '');
+};
+
+export const calcOxygenAvg = (v063: string, v045: string): string => {
+  const n1 = parseFloat(v063.replace(',', '.'));
+  const n2 = parseFloat(v045.replace(',', '.'));
+  if (!isNaN(n1) && !isNaN(n2)) return ((n1 + n2) / 2).toFixed(2);
+  if (!isNaN(n1)) return n1.toFixed(2);
+  if (!isNaN(n2)) return n2.toFixed(2);
+  return '—';
+};
 
 const INITIAL_RECORDS: WeldingRecord[] = [
   {
-    id: 'sample-1',
-    date: '2026-12-14',
-    jointNumber: 'Стык №14-А (Партия 08)',
-    railType: 'Р65 (ДТ350)',
-    recipeName: 'Рецепт ТМ-45 (базовый)',
-    componentChanges: 'Без изменений. Фракция алюминия 0.2–0.8 мм, стандартная навеска.',
-    preheatTime: '180',
-    reactionTime: '14.5',
-    pouringTime: '4.2',
+    id: 'sample-rt62-1',
+    date: '2026-11-03',
+    sampleName: 'РТ62 Т2180 1',
+    gateCount: '2',
+    reactionTime: '21',
+    pouringTime: '8',
+    hardnessValues: '248 278 213 228 245 268 238 247',
+    hardnessAvg: '247',
+    loadKn: '1101.6',
+    deflectionMm: '9.8',
+    loadingSide: 'головка',
+    hasDefects: 'Да',
+    scaleProducer: 'ЯМЗ',
+    oxygenBalance063: '28.08',
+    oxygenBalance045: '28.22',
+    oxygenBalanceAvg: '28.15',
+    componentChanges: 'Партия № 4',
+    status: 'rejected',
+    chemistry: {
+      Al: '0.271', C: '0.55', Cr: '0.076', Mn: '0.945',
+      Mo: '0.014', Si: '0.5', V: '0.071', Cu: '0.086',
+      Nb: '0.007', Ni: '0.079', P: '0.014', S: '0.008',
+      Sn: '0.011', W: '0.072', Co: '0.021', Ti: '< 0.001'
+    },
+    notes:
+      'В маленькой полуформе по шейке просверлено отверстие под углом 70°, диаметром 14мм. Большая полуформа без изменений. Температура смеси увеличена до 2180°',
+    author: 'Руслан Синцов',
+  },
+  {
+    id: 'sample-r50-3',
+    date: '2026-11-13',
+    sampleName: 'Р50 Д(старт) 3',
+    gateCount: '2',
+    reactionTime: '26',
+    pouringTime: '8',
+    hardnessValues: '252 216 248 243 248 248 301',
+    hardnessAvg: '252',
+    loadKn: '1055',
+    deflectionMm: '17.5',
+    loadingSide: 'головка',
+    hasDefects: 'Нет',
+    scaleProducer: 'ЯМЗ',
+    oxygenBalance063: '28.19',
+    oxygenBalance045: '28.26',
+    oxygenBalanceAvg: '28.23',
+    componentChanges: 'Партия № 4',
     status: 'passed',
-    notes: 'Шлак отделился чисто. Излом мелкозернистый, без раковин и непроваров.',
+    chemistry: {
+      Al: '0.136', C: '0.42', Cr: '0.239', Mn: '0.804',
+      Mo: '0.012', Si: '0.54', V: '0.091', Cu: '0.086',
+      Nb: '< 0.001', Ni: '0.087', P: '0.02', S: '0.01',
+      Sn: '0.01', W: '0.062', Co: '0.017', Ti: '< 0.001'
+    },
+    notes: 'Рельсы Р50 подтверждение рецепта, компонент 10.5кг. Т=2098°С',
     author: 'Руслан Синцов',
   },
 ];
@@ -38,9 +175,7 @@ export const weldingStorage = {
   getAll(): WeldingRecord[] {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        return JSON.parse(saved);
-      }
+      if (saved) return JSON.parse(saved);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_RECORDS));
       return INITIAL_RECORDS;
     } catch {
