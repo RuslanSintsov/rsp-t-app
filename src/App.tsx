@@ -1,3 +1,4 @@
+import WeldingDashboard from './components/WeldingDashboard'
 import React, { useState } from 'react'
 import './App.css'
 import Logo from './components/Logo'
@@ -90,10 +91,7 @@ function App() {
             </div>
           </div>
         ) : (
-          <div className="dashboard">
-            <h2>Добро пожаловать, {user?.firstName}!</h2>
-            <p>Ваша роль: {user?.role}</p>
-          </div>
+          <WeldingDashboard user={user} />
         )}
       </main>
 
