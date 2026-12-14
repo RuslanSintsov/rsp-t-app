@@ -41,7 +41,6 @@ export const EMPTY_CHEMISTRY: ChemicalComposition = {
   Nb: '', Ni: '', P: '', S: '', Sn: '', W: '', Co: '', Ti: ''
 };
 
-// Проверка, выходит ли элемент за целевой диапазон (поддерживает "< 0.001" и "> 0.8")
 export const isChemOutOfRange = (el: ChemElementKey, rawValue: string): boolean => {
   const rule = CHEM_TARGETS[el];
   if (!rule || !rawValue || !rawValue.trim()) return false;
@@ -85,11 +84,10 @@ export interface WeldingRecord {
   chemistry: ChemicalComposition;
   fracturePhoto?: string;
   videoUrl?: string;
+  loadGraphUrl?: string;
   notes: string;
   author: string;
 }
-
-const STORAGE_KEY = 'rspt_welding_records_v3';
 
 export const calcAverage = (raw: string): string => {
   const nums = raw
@@ -109,6 +107,16 @@ export const calcOxygenAvg = (v063: string, v045: string): string => {
   if (!isNaN(n1)) return n1.toFixed(2);
   if (!isNaN(n2)) return n2.toFixed(2);
   return '—';
+};
+
+// Подключение к Supabase
+const SUPABASE_REST_URL = 'https://supabase.co';
+const SUPABASE_KEY = 'sb_publishable_mFkuyG_3AuX4vihQTQykNw_TZVKtzVF';
+
+const headers = {
+  'Content-Type': 'application/json',
+  apikey: SUPABASE_KEY,
+  Authorization: `Bearer ${SUPABASE_KEY}`,
 };
 
 const INITIAL_RECORDS: WeldingRecord[] = [
@@ -172,23 +180,57 @@ const INITIAL_RECORDS: WeldingRecord[] = [
 ];
 
 export const weldingStorage = {
-  getAll(): WeldingRecord[] {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(INITIAL_RECORDS));
+  // Загрузка всех записей из Supabase (если база пустая — загружает 2 стартовых примера)
+  async fetchAll(): Promise<WeldingRecord[]> {
+    const res = await fetch(`${SUPABASE_REST_URL}?select=id,data&order=created_at.desc`, {
+      method: 'GET',
+      headers,
+    });
+
+    if (!res.ok) {
+      throw new Error(`Ошибка загрузки из базы: ${res.status}`);
+    }
+
+    const rows: Array<{ id: string; data: WeldingRecord }> = await res.json();
+    if (rows.length === 0) {
+      for (const item of INITIAL_RECORDS) {
+        await this.upsert(item);
+      }
       return INITIAL_RECORDS;
-    } catch {
-      return INITIAL_RECORDS;
+    }
+
+    return rows.map((row) => row.data);
+  },
+
+  // Создание или обновление записи в Supabase
+  async upsert(record: WeldingRecord): Promise<void> {
+    const res = await fetch(SUPABASE_REST_URL, {
+      method: 'POST',
+      headers: {
+        ...headers,
+        Prefer: 'resolution=merge-duplicates',
+      },
+      body: JSON.stringify({
+        id: record.id,
+        data: record,
+      }),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`Ошибка сохранения в базу: ${res.status} ${errText}`);
     }
   },
 
-  saveAll(records: WeldingRecord[]): boolean {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-      return true;
-    } catch {
-      return false;
+  // Удаление записи из Supabase
+  async remove(id: string): Promise<void> {
+    const res = await fetch(`${SUPABASE_REST_URL}?id=eq.${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+      headers,
+    });
+
+    if (!res.ok) {
+      throw new Error(`Ошибка удаления: ${res.status}`);
     }
   },
 
