@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { authApi } from '../services/api';
+import { useAuth } from '../context/AuthContext';
 import './RegistrationForm.css';
 
 interface RegistrationFormProps {
@@ -28,6 +29,8 @@ interface ValidationErrors {
 }
 
 const RegistrationForm: React.FC<RegistrationFormProps> = ({ onClose, onError }) => {
+  const { checkAuth } = useAuth();
+
   const [formData, setFormData] = useState<RegistrationFormData>({
     email: '',
     password: '',
@@ -46,20 +49,19 @@ const RegistrationForm: React.FC<RegistrationFormProps> = ({ onClose, onError })
   // Валидация email
   const validateEmail = (email: string): boolean => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
+    return emailRegex.test(email.trim());
   };
 
-  // Валидация пароля
+  // Валидация пароля (минимум 6 символов, хотя бы 1 буква и 1 цифра)
   const validatePassword = (password: string): boolean => {
-    // Минимум 8 символов, минимум 1 буква, 1 цифра и 1 спецсимвол
-    const passwordRegex = /^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{8,}$/;
+    const passwordRegex = /^(?=.*[A-Za-zА-Яа-я])(?=.*\d).{6,}$/;
     return passwordRegex.test(password);
   };
 
-  // Валидация телефона
+  // Валидация телефона (очищаем от пробелов, скобок и тире перед проверкой)
   const validatePhone = (phone: string): boolean => {
-    const phoneRegex = /^\+?[1-9][0-9]{10,11}$/;
-    return phoneRegex.test(phone);
+    const digitsOnly = phone.replace(/\D/g, '');
+    return digitsOnly.length >= 10 && digitsOnly.length <= 12;
   };
 
   const validateForm = (): boolean => {
@@ -72,7 +74,7 @@ const RegistrationForm: React.FC<RegistrationFormProps> = ({ onClose, onError })
     }
 
     if (!validatePassword(formData.password)) {
-      newErrors.password = 'Пароль должен содержать минимум 8 символов, 1 букву, 1 цифру и 1 спецсимвол';
+      newErrors.password = 'Пароль должен содержать минимум 6 символов, 1 букву и 1 цифру';
       isValid = false;
     }
 
@@ -81,22 +83,22 @@ const RegistrationForm: React.FC<RegistrationFormProps> = ({ onClose, onError })
       isValid = false;
     }
 
-    if (formData.firstName.length < 2) {
+    if (formData.firstName.trim().length < 2) {
       newErrors.firstName = 'Имя должно содержать минимум 2 символа';
       isValid = false;
     }
 
-    if (formData.lastName.length < 2) {
+    if (formData.lastName.trim().length < 2) {
       newErrors.lastName = 'Фамилия должна содержать минимум 2 символа';
       isValid = false;
     }
 
     if (!validatePhone(formData.phone)) {
-      newErrors.phone = 'Введите корректный номер телефона';
+      newErrors.phone = 'Введите корректный номер телефона (10–11 цифр)';
       isValid = false;
     }
 
-    if (formData.position.length < 2) {
+    if (formData.position.trim().length < 2) {
       newErrors.position = 'Укажите должность';
       isValid = false;
     }
@@ -111,7 +113,6 @@ const RegistrationForm: React.FC<RegistrationFormProps> = ({ onClose, onError })
       ...prev,
       [name]: value
     }));
-    // Очищаем ошибку поля при изменении
     if (errors[name as keyof ValidationErrors]) {
       setErrors(prev => ({
         ...prev,
@@ -122,7 +123,7 @@ const RegistrationForm: React.FC<RegistrationFormProps> = ({ onClose, onError })
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     if (!validateForm()) {
       return;
     }
@@ -132,13 +133,16 @@ const RegistrationForm: React.FC<RegistrationFormProps> = ({ onClose, onError })
       const { confirmPassword, ...registrationData } = formData;
       await authApi.register({
         ...registrationData,
-        username: formData.email,
-        role: 'user',
+        username: formData.email.trim(),
+        role: 'Технолог',
         department: 'Не указан'
       });
+      await checkAuth(); // Сразу обновляем состояние пользователя в приложении
       onClose();
-    } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Ошибка при регистрации';
+    } catch (err: any) {
+      const errorMessage =
+        err?.response?.data?.message ||
+        (err instanceof Error ? err.message : 'Ошибка при регистрации');
       onError(errorMessage);
     } finally {
       setIsLoading(false);
@@ -147,9 +151,9 @@ const RegistrationForm: React.FC<RegistrationFormProps> = ({ onClose, onError })
 
   return (
     <div className="registration-form-container">
-      <form className="registration-form" onSubmit={handleSubmit}>
+      <form className="registration-form" onSubmit={handleSubmit} noValidate>
         <h2>Регистрация</h2>
-        
+
         <div className="form-group">
           <label htmlFor="email">Email:</label>
           <input
@@ -251,6 +255,7 @@ const RegistrationForm: React.FC<RegistrationFormProps> = ({ onClose, onError })
             type="tel"
             id="phone"
             name="phone"
+            placeholder="+7 999 123-45-67"
             value={formData.phone}
             onChange={handleChange}
             className={errors.phone ? 'error' : ''}
@@ -276,19 +281,10 @@ const RegistrationForm: React.FC<RegistrationFormProps> = ({ onClose, onError })
         </div>
 
         <div className="form-actions">
-          <button 
-            type="submit" 
-            className="submit-button"
-            disabled={isLoading}
-          >
+          <button type="submit" className="submit-button" disabled={isLoading}>
             {isLoading ? 'Регистрация...' : 'Зарегистрироваться'}
           </button>
-          <button 
-            type="button" 
-            onClick={onClose}
-            className="cancel-button"
-            disabled={isLoading}
-          >
+          <button type="button" className="cancel-button" onClick={onClose} disabled={isLoading}>
             Отмена
           </button>
         </div>
