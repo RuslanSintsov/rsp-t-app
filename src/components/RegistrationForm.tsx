@@ -46,19 +46,16 @@ const RegistrationForm: React.FC<RegistrationFormProps> = ({ onClose, onError })
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  // Валидация email
   const validateEmail = (email: string): boolean => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return emailRegex.test(email.trim());
   };
 
-  // Валидация пароля (минимум 6 символов, хотя бы 1 буква и 1 цифра)
   const validatePassword = (password: string): boolean => {
     const passwordRegex = /^(?=.*[A-Za-zА-Яа-я])(?=.*\d).{6,}$/;
     return passwordRegex.test(password);
   };
 
-  // Валидация телефона (очищаем от пробелов, скобок и тире перед проверкой)
   const validatePhone = (phone: string): boolean => {
     const digitsOnly = phone.replace(/\D/g, '');
     return digitsOnly.length >= 10 && digitsOnly.length <= 12;
@@ -130,18 +127,22 @@ const RegistrationForm: React.FC<RegistrationFormProps> = ({ onClose, onError })
 
     setIsLoading(true);
     try {
-      const { confirmPassword, ...registrationData } = formData;
       await authApi.register({
-        ...registrationData,
+        email: formData.email.trim(),
+        password: formData.password,
+        firstName: formData.firstName.trim(),
+        lastName: formData.lastName.trim(),
+        position: formData.position.trim(),
         username: formData.email.trim(),
         role: 'Технолог',
         department: 'Не указан'
       });
-      await checkAuth(); // Сразу обновляем состояние пользователя в приложении
+      await checkAuth();
       onClose();
-    } catch (err: any) {
+    } catch (err: unknown) {
+      const apiErr = err as { response?: { data?: { message?: string } } };
       const errorMessage =
-        err?.response?.data?.message ||
+        apiErr?.response?.data?.message ||
         (err instanceof Error ? err.message : 'Ошибка при регистрации');
       onError(errorMessage);
     } finally {
@@ -293,4 +294,4 @@ const RegistrationForm: React.FC<RegistrationFormProps> = ({ onClose, onError })
   );
 };
 
-export default RegistrationForm; 
+export default RegistrationForm;
