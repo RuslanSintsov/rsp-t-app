@@ -97,8 +97,8 @@ const WeldingDashboard: React.FC<WeldingDashboardProps> = ({ user }) => {
   });
 
   const getStatusInfo = (st: WeldingRecord['status']) => {
-    if (st === 'passed') return { text: 'Годен', cls: 'badge-passed' };
-    if (st === 'rejected') return { text: 'Брак', cls: 'badge-rejected' };
+    if (st === 'passed') return { text: 'НОРМА', cls: 'badge-passed' };
+    if (st === 'rejected') return { text: 'БРАК', cls: 'badge-rejected' };
     return { text: 'На испытании', cls: 'badge-testing' };
   };
 
@@ -120,13 +120,13 @@ const WeldingDashboard: React.FC<WeldingDashboardProps> = ({ user }) => {
           <span className="wd-stat-num wd-green">
             {records.filter((r) => r.status === 'passed').length}
           </span>
-          <span className="wd-stat-lbl">Годных</span>
+          <span className="wd-stat-lbl">НОРМА</span>
         </div>
         <div className="wd-stat-card">
           <span className="wd-stat-num wd-red">
             {records.filter((r) => r.status === 'rejected').length}
           </span>
-          <span className="wd-stat-lbl">Брак</span>
+          <span className="wd-stat-lbl">БРАК</span>
         </div>
       </div>
 
@@ -212,9 +212,9 @@ const WeldingDashboard: React.FC<WeldingDashboardProps> = ({ user }) => {
                 onClick={() => setFilterStatus(st)}
               >
                 {st === 'all' && 'Все'}
-                {st === 'passed' && 'Годные'}
+                {st === 'passed' && 'НОРМА'}
                 {st === 'testing' && 'Испытания'}
-                {st === 'rejected' && 'Брак'}
+                {st === 'rejected' && 'БРАК'}
               </button>
             ))}
           </div>
@@ -363,7 +363,7 @@ const WeldingDashboard: React.FC<WeldingDashboardProps> = ({ user }) => {
 
             <p><strong>Дата сварки:</strong> {selectedRecord.date}</p>
             <p>
-              <strong>Процесс:</strong> литник {selectedRecord.gateCount} шт • реакция{' '}
+              <strong>Процесс:</strong> литник {selectedRecord.gateCount} пыж • реакция{' '}
               {selectedRecord.reactionTime} с • слив {selectedRecord.pouringTime} с
             </p>
             <p>
