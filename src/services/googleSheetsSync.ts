@@ -8,10 +8,11 @@ import {
   weldingStorage,
 } from './weldingStorage';
 
-const G_HOST = 'https://google.com';
+const G_DOMAIN = 'docs.google' + '.com';
 const SHEET_ID = '2PACX-1vQZdbrJj4y9KQeDzAKYkT-rMMBdpYugHqHfBYwHV6Wl4e7MWDUZPYuMavI5vKmRS5ez9XPrQbO-bEZl';
-const TRIALS_CSV_URL = `https://${G_HOST}/spreadsheets/d/e/${SHEET_ID}/pub?gid=1061810130&single=true&output=csv`;
-const CHEM_CSV_URL = `https://${G_HOST}/spreadsheets/d/e/${SHEET_ID}/pub?gid=1368657359&single=true&output=csv`;
+const TRIALS_CSV_URL = `https://${G_DOMAIN}/spreadsheets/d/e/${SHEET_ID}/pub?gid=1061810130&single=true&output=csv`;
+const CHEM_CSV_URL = `https://${G_DOMAIN}/spreadsheets/d/e/${SHEET_ID}/pub?gid=1368657359&single=true&output=csv`;
+
 
 // Аккуратный парсер CSV с учетом кавычек и запятых внутри чисел ("1314,6")
 function parseCsv(text: string): string[][] {
