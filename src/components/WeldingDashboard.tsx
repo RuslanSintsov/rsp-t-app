@@ -7,6 +7,7 @@ import {
   isChemOutOfRange,
   weldingStorage,
 } from '../services/weldingStorage';
+import { googleSheetsSync } from '../services/googleSheetsSync';
 import WeldingForm from './WeldingForm';
 import './WeldingDashboard.css';
 
@@ -16,17 +17,23 @@ interface WeldingDashboardProps {
 
 type ExtendedRecord = WeldingRecord & { loadGraphUrl?: string };
 
+const ADMIN_EMAIL = 'maeestro@list.ru';
+
 const WeldingDashboard: React.FC<WeldingDashboardProps> = ({ user }) => {
   const [activeTab, setActiveTab] = useState<'journal' | 'add' | 'chemistry'>('journal');
   const [records, setRecords] = useState<ExtendedRecord[]>([]);
   const [isLoadingData, setIsLoadingData] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | 'passed' | 'testing' | 'rejected'>('all');
   const [selectedRecord, setSelectedRecord] = useState<ExtendedRecord | null>(null);
   const [editingRecord, setEditingRecord] = useState<ExtendedRecord | null>(null);
+
+  const canDelete = user?.email?.toLowerCase() === ADMIN_EMAIL;
+  const authorName = user ? `${user.firstName} ${user.lastName}`.trim() : 'Специалист';
 
   const loadRecordsFromCloud = async () => {
     setIsLoadingData(true);
@@ -46,15 +53,41 @@ const WeldingDashboard: React.FC<WeldingDashboardProps> = ({ user }) => {
     loadRecordsFromCloud();
   }, []);
 
+  const handleGoogleSync = async () => {
+    if (!window.confirm('Загрузить и обновить данные из Google Таблиц в общую базу?')) return;
+    setIsSaving(true);
+    setSyncError(null);
+    setSyncMessage(null);
+    try {
+      const importedCount = await googleSheetsSync.syncAll(records, authorName);
+      await loadRecordsFromCloud();
+      setSyncMessage(`✅ Синхронизировано образцов из Google Таблиц: ${importedCount}`);
+      setTimeout(() => setSyncMessage(null), 5000);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Ошибка синхронизации с Google Таблицами';
+      setSyncError(msg);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
   const handleSaveRecord = async (savedRecord: ExtendedRecord) => {
     setIsSaving(true);
     setSyncError(null);
     try {
-      await weldingStorage.upsert(savedRecord);
       const exists = records.some((r) => r.id === savedRecord.id);
+      const recordWithEditor: ExtendedRecord = {
+        ...savedRecord,
+        author:
+          exists && savedRecord.author && !savedRecord.author.includes(authorName)
+            ? `${savedRecord.author} (доп. ${authorName})`
+            : savedRecord.author || authorName,
+      };
+
+      await weldingStorage.upsert(recordWithEditor);
       const updated = exists
-        ? records.map((r) => (r.id === savedRecord.id ? savedRecord : r))
-        : [savedRecord, ...records];
+        ? records.map((r) => (r.id === recordWithEditor.id ? recordWithEditor : r))
+        : [recordWithEditor, ...records];
       setRecords(updated);
       setEditingRecord(null);
       setSelectedRecord(null);
@@ -74,6 +107,10 @@ const WeldingDashboard: React.FC<WeldingDashboardProps> = ({ user }) => {
   };
 
   const handleDeleteRecord = async (id: string) => {
+    if (!canDelete) {
+      alert('Удалять записи может только администратор проекта.');
+      return;
+    }
     if (!window.confirm('Удалить этот образец из общей базы?')) return;
     try {
       await weldingStorage.remove(id);
@@ -93,6 +130,20 @@ const WeldingDashboard: React.FC<WeldingDashboardProps> = ({ user }) => {
       r.componentChanges.toLowerCase().includes(q) ||
       r.notes.toLowerCase().includes(q);
     const matchesStatus = filterStatus === 'all' || r.status === filterStatus;
+    return matchesSearch && matchesStatus;
+  });
+
+  const getStatusInfo = (st: WeldingRecord['status']) => {
+    if (st === 'passed') return { text: 'Норма', cls: 'badge-passed' };
+    if (st === 'rejected') return { text: 'Брак', cls: 'badge-rejected' };
+    return { text: 'На испытании', cls: 'badge-testing' };
+  };
+
+  const getOutOfRangeElements = (rec: ExtendedRecord) => {
+    if (!rec.chemistry) return [];
+    return CHEM_ELEMENTS.filter((el) => isChemOutOfRange(el, rec.chemistry[el]));
+  };
+
     return matchesSearch && matchesStatus;
   });
 
@@ -443,6 +494,167 @@ const WeldingDashboard: React.FC<WeldingDashboardProps> = ({ user }) => {
               >
                 Удалить
               </button>
+              <button
+                className="wf-btn-secondary"
+                onClick={() => setSelectedRecord(null)}
+              >
+                Закрыть
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default WeldingDashboard;
+      {/* Вкладка 2: Форма добавления / редактирования */}
+      {activeTab === 'add' && (
+        <WeldingForm
+          authorName={authorName}
+          initialRecord={editingRecord}
+          onSave={handleSaveRecord}
+          onCancel={() => {
+            setEditingRecord(null);
+            setActiveTab('journal');
+          }}
+        />
+      )}
+
+      {/* Вкладка 3: Сводка химанализа */}
+      {activeTab === 'chemistry' && (
+        <div className="wd-recipes">
+          <h3>Химический анализ (отклонения подсвечены розовым)</h3>
+          <div className="wd-target-bar">
+            <strong>Целевой состав:</strong>{' '}
+            {Object.entries(CHEM_TARGETS).map(([el, info]) => (
+              <span key={el} className="wd-target-chip">
+                {el}: {info?.label}
+              </span>
+            ))}
+          </div>
+
+          {records.map((rec) => (
+            <div
+              key={rec.id}
+              className="wd-recipe-card"
+              onClick={() => setSelectedRecord(rec)}
+            >
+              <div className="wd-recipe-head">
+                <strong>{rec.sampleName}</strong>
+                <span>{rec.date}</span>
+              </div>
+              <div className="wd-chem-mini-grid">
+                {CHEM_ELEMENTS.map((el) => {
+                  const val = rec.chemistry?.[el] || '—';
+                  const isBad = isChemOutOfRange(el, val);
+                  return (
+                    <div key={el} className={`wd-chem-mini ${isBad ? 'chem-alert' : ''}`}>
+                      <span>{el}</span>
+                      <b>{val}</b>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Модальное окно деталей с кнопкой РЕДАКТИРОВАТЬ и правами на УДАЛЕНИЕ */}
+      {selectedRecord && (
+        <div className="wd-modal" onClick={() => setSelectedRecord(null)}>
+          <div className="wd-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="wd-modal-head">
+              <h3>{selectedRecord.sampleName}</h3>
+              <button onClick={() => setSelectedRecord(null)}>✕</button>
+            </div>
+
+            <p><strong>Дата сварки:</strong> {selectedRecord.date}</p>
+            <p>
+              <strong>Процесс:</strong> литник (пыж) {selectedRecord.gateCount} • реакция{' '}
+              {selectedRecord.reactionTime} с • слив {selectedRecord.pouringTime} с
+            </p>
+            <p>
+              <strong>Твердость (HB):</strong> среднее <b>{selectedRecord.hardnessAvg}</b>{' '}
+              {selectedRecord.hardnessValues && `(${selectedRecord.hardnessValues})`}
+            </p>
+            <p>
+              <strong>Статика:</strong> нагрузка <b>{selectedRecord.loadKn} кН</b> • прогиб{' '}
+              <b>{selectedRecord.deflectionMm} мм</b> • {selectedRecord.loadingSide} • дефекты:{' '}
+              <b>{selectedRecord.hasDefects}</b>
+            </p>
+            <p>
+              <strong>Окалина:</strong> {selectedRecord.scaleProducer} (КБ 0.63:{' '}
+              {selectedRecord.oxygenBalance063}%, КБ 0.45: {selectedRecord.oxygenBalance045}%, ср.{' '}
+              <b>{selectedRecord.oxygenBalanceAvg}%</b>)
+            </p>
+            <p><strong>Компоненты:</strong> {selectedRecord.componentChanges}</p>
+            {selectedRecord.notes && <p><strong>Примечания:</strong> {selectedRecord.notes}</p>}
+
+            {selectedRecord.chemistry && (
+              <div className="wd-modal-chem">
+                <strong>Химический состав:</strong>
+                <div className="wd-chem-mini-grid">
+                  {CHEM_ELEMENTS.map((el) => {
+                    const val = selectedRecord.chemistry[el] || '—';
+                    const isBad = isChemOutOfRange(el, val);
+                    return (
+                      <div key={el} className={`wd-chem-mini ${isBad ? 'chem-alert' : ''}`}>
+                        <span>{el}</span>
+                        <b>{val}</b>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {selectedRecord.fracturePhoto && (
+              <div className="wd-modal-photo">
+                <strong>Фото излома:</strong>
+                <img src={selectedRecord.fracturePhoto} alt="Фото излома" />
+              </div>
+            )}
+
+            {selectedRecord.videoUrl && (
+              <a
+                href={selectedRecord.videoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="wd-video-btn"
+              >
+                🎥 Смотреть видео реакции
+              </a>
+            )}
+
+            {selectedRecord.loadGraphUrl && (
+              <a
+                href={selectedRecord.loadGraphUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="wd-video-btn wd-pdf-btn"
+              >
+                📄 Открыть PDF графика нагружения
+              </a>
+            )}
+
+            <div className="wd-modal-actions">
+              <button
+                className="wd-edit-btn"
+                onClick={() => handleStartEdit(selectedRecord)}
+              >
+                ✏️ Редактировать
+              </button>
+              {canDelete && (
+                <button
+                  className="wd-del-btn"
+                  onClick={() => handleDeleteRecord(selectedRecord.id)}
+                >
+                  Удалить
+                </button>
+              )}
               <button
                 className="wf-btn-secondary"
                 onClick={() => setSelectedRecord(null)}
