@@ -118,6 +118,7 @@ const headers = {
   apikey: SUPABASE_KEY,
 };
 
+
 const INITIAL_RECORDS: WeldingRecord[] = [
   {
     id: 'sample-rt62-1',
