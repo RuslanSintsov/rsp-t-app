@@ -299,3 +299,162 @@ const WeldingDashboard: React.FC<WeldingDashboardProps> = ({ user }) => {
           )}
         </div>
       )}
+      {/* Вкладка 2: Форма добавления / редактирования */}
+      {activeTab === 'add' && (
+        <WeldingForm
+          authorName={authorName}
+          initialRecord={editingRecord}
+          onSave={handleSaveRecord}
+          onCancel={() => {
+            setEditingRecord(null);
+            setActiveTab('journal');
+          }}
+        />
+      )}
+
+      {/* Вкладка 3: Сводка химанализа */}
+      {activeTab === 'chemistry' && (
+        <div className="wd-recipes">
+          <h3>Химический анализ (отклонения подсвечены розовым)</h3>
+          <div className="wd-target-bar">
+            <strong>Целевой состав:</strong>{' '}
+            {Object.entries(CHEM_TARGETS).map(([el, info]) => (
+              <span key={el} className="wd-target-chip">
+                {el}: {info?.label}
+              </span>
+            ))}
+          </div>
+
+          {records.map((rec) => (
+            <div
+              key={rec.id}
+              className="wd-recipe-card"
+              onClick={() => setSelectedRecord(rec)}
+            >
+              <div className="wd-recipe-head">
+                <strong>{rec.sampleName}</strong>
+                <span>{rec.date}</span>
+              </div>
+              <div className="wd-chem-mini-grid">
+                {CHEM_ELEMENTS.map((el) => {
+                  const val = rec.chemistry?.[el] || '—';
+                  const isBad = isChemOutOfRange(el, val);
+                  return (
+                    <div key={el} className={`wd-chem-mini ${isBad ? 'chem-alert' : ''}`}>
+                      <span>{el}</span>
+                      <b>{val}</b>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Модальное окно деталей с кнопкой РЕДАКТИРОВАТЬ */}
+      {selectedRecord && (
+        <div className="wd-modal" onClick={() => setSelectedRecord(null)}>
+          <div className="wd-modal-card" onClick={(e) => e.stopPropagation()}>
+            <div className="wd-modal-head">
+              <h3>{selectedRecord.sampleName}</h3>
+              <button onClick={() => setSelectedRecord(null)}>✕</button>
+            </div>
+
+            <p><strong>Дата сварки:</strong> {selectedRecord.date}</p>
+            <p>
+              <strong>Процесс:</strong> литник {selectedRecord.gateCount} шт • реакция{' '}
+              {selectedRecord.reactionTime} с • слив {selectedRecord.pouringTime} с
+            </p>
+            <p>
+              <strong>Твердость (HB):</strong> среднее <b>{selectedRecord.hardnessAvg}</b>{' '}
+              {selectedRecord.hardnessValues && `(${selectedRecord.hardnessValues})`}
+            </p>
+            <p>
+              <strong>Статика:</strong> нагрузка <b>{selectedRecord.loadKn} кН</b> • прогиб{' '}
+              <b>{selectedRecord.deflectionMm} мм</b> • {selectedRecord.loadingSide} • дефекты:{' '}
+              <b>{selectedRecord.hasDefects}</b>
+            </p>
+            <p>
+              <strong>Окалина:</strong> {selectedRecord.scaleProducer} (КБ 0.63:{' '}
+              {selectedRecord.oxygenBalance063}%, КБ 0.45: {selectedRecord.oxygenBalance045}%, ср.{' '}
+              <b>{selectedRecord.oxygenBalanceAvg}%</b>)
+            </p>
+            <p><strong>Компоненты:</strong> {selectedRecord.componentChanges}</p>
+            {selectedRecord.notes && <p><strong>Примечания:</strong> {selectedRecord.notes}</p>}
+
+            {selectedRecord.chemistry && (
+              <div className="wd-modal-chem">
+                <strong>Химический состав:</strong>
+                <div className="wd-chem-mini-grid">
+                  {CHEM_ELEMENTS.map((el) => {
+                    const val = selectedRecord.chemistry[el] || '—';
+                    const isBad = isChemOutOfRange(el, val);
+                    return (
+                      <div key={el} className={`wd-chem-mini ${isBad ? 'chem-alert' : ''}`}>
+                        <span>{el}</span>
+                        <b>{val}</b>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            {selectedRecord.fracturePhoto && (
+              <div className="wd-modal-photo">
+                <strong>Фото излома:</strong>
+                <img src={selectedRecord.fracturePhoto} alt="Фото излома" />
+              </div>
+            )}
+
+            {selectedRecord.videoUrl && (
+              <a
+                href={selectedRecord.videoUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="wd-video-btn"
+              >
+                🎥 Смотреть видео реакции
+              </a>
+            )}
+
+            {selectedRecord.loadGraphUrl && (
+              <a
+                href={selectedRecord.loadGraphUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="wd-video-btn wd-pdf-btn"
+              >
+                📄 Открыть PDF графика нагружения
+              </a>
+            )}
+
+            <div className="wd-modal-actions">
+              <button
+                className="wd-edit-btn"
+                onClick={() => handleStartEdit(selectedRecord)}
+              >
+                ✏️ Редактировать
+              </button>
+              <button
+                className="wd-del-btn"
+                onClick={() => handleDeleteRecord(selectedRecord.id)}
+              >
+                Удалить
+              </button>
+              <button
+                className="wf-btn-secondary"
+                onClick={() => setSelectedRecord(null)}
+              >
+                Закрыть
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default WeldingDashboard;
