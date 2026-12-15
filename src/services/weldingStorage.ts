@@ -116,7 +116,6 @@ const SUPABASE_KEY = 'sb_publishable_mFkuyG_3AuX4vihQTQykNw_TZVKtzVF';
 const headers = {
   'Content-Type': 'application/json',
   apikey: SUPABASE_KEY,
-  Authorization: `Bearer ${SUPABASE_KEY}`,
 };
 
 const INITIAL_RECORDS: WeldingRecord[] = [
