@@ -110,7 +110,8 @@ export const calcOxygenAvg = (v063: string, v045: string): string => {
 };
 
 // Подключение к Supabase
-const SUPABASE_REST_URL = 'https://supabase.co';
+const PROJECT_ID = 'xstveexcztldkxzdebwt';
+const SUPABASE_REST_URL = `https://${PROJECT_ID}.supabase.co/rest/v1/welding_records`;
 const SUPABASE_KEY = 'sb_publishable_mFkuyG_3AuX4vihQTQykNw_TZVKtzVF';
 
 const headers = {
