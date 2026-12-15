@@ -141,7 +141,7 @@ const WeldingForm: React.FC<WeldingFormProps> = ({
       <div className="wf-section-title">Процесс сварки</div>
       <div className="wf-row-3">
         <div className="wf-group">
-          <label>Литник (шт)</label>
+          <label>Литник (пыж)</label>
           <input
             type="number"
             value={gateCount}
@@ -232,8 +232,8 @@ const WeldingForm: React.FC<WeldingFormProps> = ({
             onChange={(e) => setStatus(e.target.value as WeldingRecord['status'])}
           >
             <option value="testing">На испытании</option>
-            <option value="passed">Годен</option>
-            <option value="rejected">Брак</option>
+            <option value="passed">НОРМА</option>
+            <option value="rejected">БРАК</option>
           </select>
         </div>
       </div>
