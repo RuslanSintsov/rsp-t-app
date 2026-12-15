@@ -13,8 +13,6 @@ const SHEET_ID = '2PACX-1vQZdbrJj4y9KQeDzAKYkT-rMMBdpYugHqHfBYwHV6Wl4e7MWDUZPYuM
 const TRIALS_CSV_URL = `https://${G_DOMAIN}/spreadsheets/d/e/${SHEET_ID}/pub?gid=1061810130&single=true&output=csv`;
 const CHEM_CSV_URL = `https://${G_DOMAIN}/spreadsheets/d/e/${SHEET_ID}/pub?gid=1368657359&single=true&output=csv`;
 
-
-// Аккуратный парсер CSV с учетом кавычек и запятых внутри чисел ("1314,6")
 function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
   let row: string[] = [];
@@ -24,7 +22,6 @@ function parseCsv(text: string): string[][] {
   for (let i = 0; i < text.length; i++) {
     const ch = text[i];
     const next = text[i + 1];
-
     if (ch === '"' && inQuotes && next === '"') {
       cell += '"';
       i++;
@@ -50,16 +47,11 @@ function parseCsv(text: string): string[][] {
   return rows;
 }
 
-// Преобразование даты из DD.MM.YYYY в YYYY-MM-DD
 function normalizeDate(rawDate: string): string {
   const m = rawDate.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
-  if (m) {
-    return `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
-  }
-  return rawDate || new Date().toISOString().split('T')[0];
+  return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : rawDate || '2026-09-01';
 }
 
-// Нормализация имени образца для связки двух листов
 function normalizeKey(name: string): string {
   return name.toLowerCase().replace(/\s+/g, ' ').trim();
 }
@@ -77,7 +69,6 @@ export const googleSheetsSync = {
     const trialsRows = parseCsv(await trialsRes.text());
     const chemRows = parseCsv(await chemRes.text());
 
-    // 1. Парсим лист химанализа (строка 0 — заголовки элементов, строка 1 — целевой состав, со 2-й — данные)
     const chemMap = new Map<string, ChemicalComposition>();
     if (chemRows.length > 2) {
       const headers = chemRows[0];
@@ -97,7 +88,6 @@ export const googleSheetsSync = {
       }
     }
 
-    // 2. Парсим лист испытаний (ищем строку заголовка с "Наименование образца")
     const headerIdx = trialsRows.findIndex((r) =>
       r.some((c) => c.toLowerCase().includes('наименование образца'))
     );
@@ -105,7 +95,7 @@ export const googleSheetsSync = {
       throw new Error('Не найдена таблица образцов в первом листе');
     }
 
-    const parsedRecords: WeldingRecord[] = [];
+    let count = 0;
 
     for (let i = headerIdx + 2; i < trialsRows.length; i++) {
       const r = trialsRows[i];
@@ -117,7 +107,6 @@ export const googleSheetsSync = {
 
       const fullSampleName = railType ? `${railType} ${rawName}`.trim() : rawName.trim();
 
-      // Собираем замеры твердости из текущей строки (колонки 7..13) и двух нижних подстрок (колонка 10)
       const hbList: string[] = [];
       for (let c = 7; c <= 13; c++) {
         if (r[c]) hbList.push(r[c].replace(',', '.'));
@@ -146,15 +135,15 @@ export const googleSheetsSync = {
         status = hasDefects === 'Да' ? 'rejected' : 'passed';
       }
 
-      // Ищем подходящий химанализ по полному или короткому имени
       const chem =
         chemMap.get(normalizeKey(fullSampleName)) ||
         chemMap.get(normalizeKey(rawName)) ||
         { ...EMPTY_CHEMISTRY };
 
-      // Сохраняем ID существующей записи, если образец уже есть в базе
       const existing = existingRecords.find(
-        (ex) => normalizeKey(ex.sampleName) === normalizeKey(fullSampleName) && ex.date === normalizeDate(rawDate)
+        (ex) =>
+          normalizeKey(ex.sampleName) === normalizeKey(fullSampleName) &&
+          ex.date === normalizeDate(rawDate)
       );
 
       const record: WeldingRecord = {
@@ -176,9 +165,10 @@ export const googleSheetsSync = {
         oxygenBalanceAvg: kbAvg,
         componentChanges: r[22] || 'Без изменений',
         status,
-        chemistry: existing?.chemistry && Object.values(existing.chemistry).some(Boolean)
-          ? existing.chemistry
-          : chem,
+        chemistry:
+          existing?.chemistry && Object.values(existing.chemistry).some(Boolean)
+            ? existing.chemistry
+            : chem,
         fracturePhoto: existing?.fracturePhoto,
         videoUrl: existing?.videoUrl,
         loadGraphUrl: existing?.loadGraphUrl,
@@ -187,9 +177,9 @@ export const googleSheetsSync = {
       };
 
       await weldingStorage.upsert(record);
-      parsedRecords.push(record);
+      count++;
     }
 
-    return parsedRecords.length;
+    return count;
   },
 };
