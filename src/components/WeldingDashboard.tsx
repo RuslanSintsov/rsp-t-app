@@ -108,3 +108,194 @@ const WeldingDashboard: React.FC<WeldingDashboardProps> = ({ user }) => {
   };
 
   const authorName = user ? `${user.firstName} ${user.lastName}`.trim() : 'Специалист';
+  return (
+    <div className="wd-container">
+      {/* Счетчики сверху */}
+      <div className="wd-stats">
+        <div className="wd-stat-card">
+          <span className="wd-stat-num">{records.length}</span>
+          <span className="wd-stat-lbl">Образцов</span>
+        </div>
+        <div className="wd-stat-card">
+          <span className="wd-stat-num wd-green">
+            {records.filter((r) => r.status === 'passed').length}
+          </span>
+          <span className="wd-stat-lbl">Годных</span>
+        </div>
+        <div className="wd-stat-card">
+          <span className="wd-stat-num wd-red">
+            {records.filter((r) => r.status === 'rejected').length}
+          </span>
+          <span className="wd-stat-lbl">Брак</span>
+        </div>
+      </div>
+
+      {/* Вкладки навигации */}
+      <div className="wd-tabs">
+        <button
+          className={`wd-tab ${activeTab === 'journal' ? 'active' : ''}`}
+          onClick={() => {
+            setEditingRecord(null);
+            setActiveTab('journal');
+          }}
+        >
+          📋 Испытания
+        </button>
+        <button
+          className={`wd-tab wd-tab-add ${activeTab === 'add' ? 'active' : ''}`}
+          onClick={() => {
+            setEditingRecord(null);
+            setActiveTab('add');
+          }}
+        >
+          {editingRecord ? '✏️ Правка' : '➕ Добавить'}
+        </button>
+        <button
+          className={`wd-tab ${activeTab === 'chemistry' ? 'active' : ''}`}
+          onClick={() => {
+            setEditingRecord(null);
+            setActiveTab('chemistry');
+          }}
+        >
+          🧪 Химанализ
+        </button>
+      </div>
+
+      {/* Ошибка или статус облачной базы */}
+      {syncError && (
+        <div className="wd-chem-warn" style={{ marginBottom: '0.75rem' }}>
+          ⚠️ {syncError}{' '}
+          <button
+            type="button"
+            onClick={loadRecordsFromCloud}
+            style={{ textDecoration: 'underline', background: 'none', border: 'none', color: 'inherit', fontWeight: 700 }}
+          >
+            Повторить
+          </button>
+        </div>
+      )}
+
+      {isSaving && (
+        <div style={{ textAlign: 'center', padding: '0.5rem', color: '#0066cc', fontWeight: 600 }}>
+          ⏳ Сохраняем в общую базу Supabase...
+        </div>
+      )}
+
+      {/* Вкладка 1: Журнал испытаний */}
+      {activeTab === 'journal' && (
+        <div>
+          <div style={{ display: 'flex', gap: '0.4rem', marginBottom: '0.5rem' }}>
+            <input
+              type="text"
+              className="wd-search"
+              style={{ marginBottom: 0 }}
+              placeholder="Поиск по образцу, окалине или примечанию..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            <button
+              type="button"
+              className="wd-tab"
+              onClick={loadRecordsFromCloud}
+              title="Обновить из базы"
+              style={{ width: 'auto', padding: '0 0.85rem' }}
+            >
+              🔄
+            </button>
+          </div>
+
+          <div className="wd-filters">
+            {(['all', 'passed', 'testing', 'rejected'] as const).map((st) => (
+              <button
+                key={st}
+                className={filterStatus === st ? 'active' : ''}
+                onClick={() => setFilterStatus(st)}
+              >
+                {st === 'all' && 'Все'}
+                {st === 'passed' && 'Годные'}
+                {st === 'testing' && 'Испытания'}
+                {st === 'rejected' && 'Брак'}
+              </button>
+            ))}
+          </div>
+
+          {isLoadingData ? (
+            <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>
+              ⏳ Загрузка образцов из общей базы...
+            </div>
+          ) : (
+            <div className="wd-list">
+              {filteredRecords.map((rec) => {
+                const st = getStatusInfo(rec.status);
+                const badChem = getOutOfRangeElements(rec);
+                return (
+                  <div
+                    key={rec.id}
+                    className="wd-card"
+                    onClick={() => setSelectedRecord(rec)}
+                  >
+                    <div className="wd-card-top">
+                      <div>
+                        <span className="wd-date">
+                          {rec.date} • Окалина: {rec.scaleProducer} (КБ {rec.oxygenBalanceAvg}%)
+                        </span>
+                        <h4>{rec.sampleName}</h4>
+                      </div>
+                      <span className={`wd-badge ${st.cls}`}>{st.text}</span>
+                    </div>
+
+                    <div className="wd-timings">
+                      <div>
+                        <span>Нагрузка</span>
+                        <b>{rec.loadKn} кН</b>
+                      </div>
+                      <div>
+                        <span>Прогиб</span>
+                        <b>{rec.deflectionMm} мм</b>
+                      </div>
+                      <div>
+                        <span>Твердость</span>
+                        <b>{rec.hardnessAvg} HB</b>
+                      </div>
+                    </div>
+
+                    <div className="wd-timings wd-timings-sub">
+                      <div>
+                        <span>Реакция / Слив</span>
+                        <b>{rec.reactionTime} с / {rec.pouringTime} с</b>
+                      </div>
+                      <div>
+                        <span>Нагружение</span>
+                        <b>{rec.loadingSide}</b>
+                      </div>
+                      <div>
+                        <span>Дефекты</span>
+                        <b className={rec.hasDefects === 'Да' ? 'wd-red' : 'wd-green'}>
+                          {rec.hasDefects}
+                        </b>
+                      </div>
+                    </div>
+
+                    {badChem.length > 0 && (
+                      <div className="wd-chem-warn">
+                        ⚠️ Отклонения по химии: <b>{badChem.join(', ')}</b>
+                      </div>
+                    )}
+
+                    {rec.notes && <p className="wd-comp-text">{rec.notes}</p>}
+
+                    <div className="wd-card-bottom">
+                      <div className="wd-media-icons">
+                        {rec.fracturePhoto && <span>📷 Фото</span>}
+                        {rec.videoUrl && <span>🎥 Видео</span>}
+                        {rec.loadGraphUrl && <span>📄 PDF-график</span>}
+                      </div>
+                      <span className="wd-edit-hint">Открыть / Изменить →</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
