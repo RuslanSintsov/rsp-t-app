@@ -133,16 +133,7 @@ const WeldingDashboard: React.FC<WeldingDashboardProps> = ({ user }) => {
     return matchesSearch && matchesStatus;
   });
 
-  const getStatusInfo = (st: WeldingRecord['status']) => {
-    if (st === 'passed') return { text: 'Норма', cls: 'badge-passed' };
-    if (st === 'rejected') return { text: 'Брак', cls: 'badge-rejected' };
-    return { text: 'На испытании', cls: 'badge-testing' };
-  };
 
-  const getOutOfRangeElements = (rec: ExtendedRecord) => {
-    if (!rec.chemistry) return [];
-    return CHEM_ELEMENTS.filter((el) => isChemOutOfRange(el, rec.chemistry[el]));
-  };
 
     return matchesSearch && matchesStatus;
   });
