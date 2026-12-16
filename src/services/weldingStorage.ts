@@ -222,6 +222,28 @@ export const weldingStorage = {
       throw new Error(`Ошибка сохранения в базу: ${res.status} ${errText}`);
     }
   },
+  // Пакетное сохранение сразу всех записей одним запросом (для быстрой синхронизации)
+  async upsertMany(records: WeldingRecord[]): Promise<void> {
+    if (records.length === 0) return;
+    const res = await fetch(SUPABASE_REST_URL, {
+      method: 'POST',
+      headers: {
+        ...headers,
+        Prefer: 'resolution=merge-duplicates',
+      },
+      body: JSON.stringify(
+        records.map((r) => ({
+          id: r.id,
+          data: r,
+        }))
+      ),
+    });
+
+    if (!res.ok) {
+      const errText = await res.text();
+      throw new Error(`Ошибка пакетного сохранения: ${res.status} ${errText}`);
+    }
+  },
 
   // Удаление записи из Supabase
   async remove(id: string): Promise<void> {
