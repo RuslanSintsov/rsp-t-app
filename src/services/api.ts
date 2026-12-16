@@ -217,19 +217,13 @@ export const authApi = {
     }
   },
 
-  // Регистрация с проверкой белого списка по должности, ФИО и телефону
+    // Регистрация: любая заявка записывается в облако на согласование
   async register(data: IRegistrationData): Promise<IAuthResponse> {
     const matchedRule = checkWhitelist(data.role, data.firstName, data.lastName, data.phone);
-
-    if (!matchedRule) {
-      throw new Error('Регистрация недоступна или данные не совпадают. Обратитесь к администратору.');
-    }
-
     const emailNormalized = data.email.trim().toLowerCase();
     const users = await this.fetchAllUsers();
 
-    // Если это админ (Синцов Р.О.), разрешаем обновить/создать учетку сразу активной
-    const isAdminUser = !!matchedRule.isAdmin || emailNormalized === 'maeestro@list.ru';
+    const isAdminUser = !!matchedRule?.isAdmin || emailNormalized === 'maeestro@list.ru';
     const existing = users.find((u) => u.email.toLowerCase() === emailNormalized);
 
     if (existing && !isAdminUser) {
@@ -237,7 +231,7 @@ export const authApi = {
         throw new Error('Ваша учетная запись заблокирована. Обратитесь к администратору.');
       }
       if (existing.status === 'pending') {
-        throw new Error('Ваша заявка уже отправлена и ожидает согласования администратором.');
+        throw new Error('Ваша заявка уже отправлена и ожидает согласования. Обратитесь к администратору.');
       }
       throw new Error('Пользователь с таким email уже зарегистрирован.');
     }
@@ -253,7 +247,9 @@ export const authApi = {
       firstName: data.firstName.trim(),
       lastName: data.lastName.trim(),
       phone: data.phone?.trim() || '',
-      position: data.role,
+      position: matchedRule
+        ? `${data.role} (данные подтверждены)`
+        : `${data.role} (вне списка — нужна проверка)`,
       department: data.department || 'РСП-Т',
       isActive: userStatus === 'approved',
       status: userStatus,
@@ -263,7 +259,7 @@ export const authApi = {
 
     if (userStatus === 'pending') {
       throw new Error(
-        'Заявка на регистрацию принята! Ожидайте подтверждения администратором (Главным инженером).'
+        'Регистрация невозможна без подтверждения. Ваша заявка передана — обратитесь к администратору.'
       );
     }
 
