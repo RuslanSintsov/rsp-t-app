@@ -7,15 +7,17 @@ import LoginForm from './components/LoginForm'
 import { useAuth } from './context/AuthContext'
 
 function App() {
-  const { user, isAuthenticated, logout, isLoading } = useAuth()
+  const { user, isAuthenticated, logout, isLoading, checkAuth } = useAuth()
   const [showRegistration, setShowRegistration] = useState(false)
   const [showLogin, setShowLogin] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const handleLoginSuccess = () => {
+  const handleLoginSuccess = async () => {
+    await checkAuth()
     setShowLogin(false)
     setError(null)
   }
+
 
   const handleError = (message: string) => {
     setError(message)
