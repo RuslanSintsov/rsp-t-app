@@ -10,6 +10,7 @@ import { googleSheetsSync } from '../services/googleSheetsSync';
 import WeldingForm from './WeldingForm';
 import ChemistrySummaryTab from './ChemistrySummaryTab';
 import RecordDetailModal from './RecordDetailModal';
+import UsersAdminModal from './UsersAdminModal';
 import './WeldingDashboard.css';
 
 interface WeldingDashboardProps {
@@ -30,9 +31,13 @@ const WeldingDashboard: React.FC<WeldingDashboardProps> = ({ user }) => {
   const [filterStatus, setFilterStatus] = useState<'all' | 'passed' | 'testing' | 'rejected'>('all');
   const [selectedRecord, setSelectedRecord] = useState<WeldingRecord | null>(null);
   const [editingRecord, setEditingRecord] = useState<WeldingRecord | null>(null);
+  const [showUsersAdmin, setShowUsersAdmin] = useState(false);
 
-  const canDelete = user?.email?.toLowerCase() === ADMIN_EMAIL;
-  const authorName = user ? `${user.firstName} ${user.lastName}`.trim() : 'Специалист';
+  const isAdmin =
+    user?.email?.toLowerCase() === ADMIN_EMAIL || user?.role === 'Главный инженер';
+  const canEdit =
+    isAdmin || user?.role === 'Начальник' || user?.role === 'Технолог';
+  const authorName = user ? `${user.lastName} ${user.firstName}`.trim() : 'Специалист';
 
   const loadRecordsFromCloud = async () => {
     setIsLoadingData(true);
@@ -52,6 +57,7 @@ const WeldingDashboard: React.FC<WeldingDashboardProps> = ({ user }) => {
   }, []);
 
   const handleGoogleSync = async () => {
+    if (!isAdmin) return;
     if (!window.confirm('Загрузить и обновить данные из Google Таблиц в общую базу?')) return;
     setIsSaving(true);
     setSyncError(null);
@@ -69,6 +75,7 @@ const WeldingDashboard: React.FC<WeldingDashboardProps> = ({ user }) => {
   };
 
   const handleSaveRecord = async (savedRecord: WeldingRecord) => {
+    if (!canEdit) return;
     setIsSaving(true);
     try {
       const exists = records.some((r) => r.id === savedRecord.id);
@@ -96,7 +103,7 @@ const WeldingDashboard: React.FC<WeldingDashboardProps> = ({ user }) => {
   };
 
   const handleDeleteRecord = async (id: string) => {
-    if (!canDelete || !window.confirm('Удалить этот образец из общей базы?')) return;
+    if (!isAdmin || !window.confirm('Удалить этот образец из общей базы?')) return;
     try {
       await weldingStorage.remove(id);
       setRecords((prev) => prev.filter((r) => r.id !== id));
@@ -143,19 +150,24 @@ const WeldingDashboard: React.FC<WeldingDashboardProps> = ({ user }) => {
         </div>
       </div>
 
-      <div className="wd-tabs">
+      <div
+        className="wd-tabs"
+        style={{ gridTemplateColumns: canEdit ? 'repeat(3, 1fr)' : 'repeat(2, 1fr)' }}
+      >
         <button
           className={`wd-tab ${activeTab === 'journal' ? 'active' : ''}`}
           onClick={() => { setEditingRecord(null); setActiveTab('journal'); }}
         >
           📋 Испытания
         </button>
-        <button
-          className={`wd-tab wd-tab-add ${activeTab === 'add' ? 'active' : ''}`}
-          onClick={() => { setEditingRecord(null); setActiveTab('add'); }}
-        >
-          {editingRecord ? '✏️ Правка' : '➕ Добавить'}
-        </button>
+        {canEdit && (
+          <button
+            className={`wd-tab wd-tab-add ${activeTab === 'add' ? 'active' : ''}`}
+            onClick={() => { setEditingRecord(null); setActiveTab('add'); }}
+          >
+            {editingRecord ? '✏️ Правка' : '➕ Добавить'}
+          </button>
+        )}
         <button
           className={`wd-tab ${activeTab === 'chemistry' ? 'active' : ''}`}
           onClick={() => { setEditingRecord(null); setActiveTab('chemistry'); }}
@@ -178,9 +190,16 @@ const WeldingDashboard: React.FC<WeldingDashboardProps> = ({ user }) => {
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
             />
-            <button type="button" className="wd-tab wd-btn-google" onClick={handleGoogleSync} disabled={isSaving}>
-              📥 Из Google
-            </button>
+            {isAdmin && (
+              <>
+                <button type="button" className="wd-tab wd-btn-google" onClick={() => setShowUsersAdmin(true)}>
+                  👥 Пользователи
+                </button>
+                <button type="button" className="wd-tab wd-btn-google" onClick={handleGoogleSync} disabled={isSaving}>
+                  📥 Из Google
+                </button>
+              </>
+            )}
             <button type="button" className="wd-tab wd-btn-refresh" onClick={loadRecordsFromCloud} disabled={isLoadingData}>
               🔄
             </button>
@@ -229,7 +248,6 @@ const WeldingDashboard: React.FC<WeldingDashboardProps> = ({ user }) => {
                     {badChem.length > 0 && (
                       <div className="wd-chem-warn">⚠️ Отклонения по химии: <b>{badChem.join(', ')}</b></div>
                     )}
-
                     {rec.notes && <p className="wd-comp-text">{rec.notes}</p>}
 
                     <div className="wd-card-bottom">
@@ -248,7 +266,7 @@ const WeldingDashboard: React.FC<WeldingDashboardProps> = ({ user }) => {
         </div>
       )}
 
-      {activeTab === 'add' && (
+      {activeTab === 'add' && canEdit && (
         <WeldingForm
           authorName={authorName}
           initialRecord={editingRecord}
@@ -270,7 +288,8 @@ const WeldingDashboard: React.FC<WeldingDashboardProps> = ({ user }) => {
       {selectedRecord && (
         <RecordDetailModal
           record={selectedRecord}
-          canDelete={canDelete}
+          canEdit={canEdit}
+          canDelete={isAdmin}
           onEdit={(rec) => {
             setSelectedRecord(null);
             setEditingRecord(rec);
@@ -280,8 +299,13 @@ const WeldingDashboard: React.FC<WeldingDashboardProps> = ({ user }) => {
           onClose={() => setSelectedRecord(null)}
         />
       )}
+
+      {showUsersAdmin && isAdmin && (
+        <UsersAdminModal onClose={() => setShowUsersAdmin(false)} />
+      )}
     </div>
   );
 };
 
 export default WeldingDashboard;
+
