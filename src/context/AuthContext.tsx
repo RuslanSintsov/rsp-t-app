@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
-import { authApi, IUser } from '../services/api';
+import { authApi, type IUser } from '../services/api';
 
 interface AuthContextType {
   user: IUser | null;
@@ -26,14 +26,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const checkAuth = async () => {
     try {
-      const token = localStorage.getItem('token');
-      if (token) {
-        const currentUser = await authApi.getCurrentUser();
-        setUser(currentUser);
-      }
-    } catch (error) {
-      console.error('Error checking auth:', error);
-      localStorage.removeItem('token');
+      const currentUser = await authApi.getCurrentUser();
+      setUser(currentUser);
+    } catch {
       setUser(null);
     } finally {
       setIsLoading(false);
@@ -54,22 +49,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setUser(null);
   };
 
-  const value = {
-    user,
-    isAuthenticated: !!user,
-    isLoading,
-    login,
-    logout,
-    checkAuth
-  };
-
-  if (isLoading) {
-    return <div>Загрузка...</div>;
-  }
-
   return (
-    <AuthContext.Provider value={value}>
+    <AuthContext.Provider
+      value={{
+        user,
+        isAuthenticated: !!user,
+        isLoading,
+        login,
+        logout,
+        checkAuth,
+      }}
+    >
       {children}
     </AuthContext.Provider>
   );
-}; 
+};
