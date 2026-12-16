@@ -95,7 +95,7 @@ export const googleSheetsSync = {
       throw new Error('Не найдена таблица образцов в первом листе');
     }
 
-    let count = 0;
+    const recordsToSave: WeldingRecord[] = [];
 
     for (let i = headerIdx + 2; i < trialsRows.length; i++) {
       const r = trialsRows[i];
@@ -176,10 +176,11 @@ export const googleSheetsSync = {
         author: existing?.author || authorName,
       };
 
-      await weldingStorage.upsert(record);
-      count++;
+           recordsToSave.push(record);
     }
 
-    return count;
+    await weldingStorage.upsertMany(recordsToSave);
+    return recordsToSave.length;
   },
 };
+
