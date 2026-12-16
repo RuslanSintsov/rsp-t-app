@@ -1,4 +1,3 @@
-// Интерфейсы (оставлены без изменений)
 export interface IUser {
   id: string;
   username: string;
@@ -37,17 +36,17 @@ interface IStoredUser extends IUser {
   password: string;
 }
 
-const USERS_STORAGE_KEY = 'rspt_registered_users';
-const TOKEN_STORAGE_KEY = 'token';
+const USERS_STORAGE_KEY = 'rspt_registered_users_v2';
+const TOKEN_STORAGE_KEY = 'rspt_auth_token';
 
-// Общий аккаунт по умолчанию (работает на любом устройстве без регистрации)
+// Предустановленные аккаунты (работают на любом устройстве)
 const DEFAULT_USERS: IStoredUser[] = [
   {
-    id: 'default-admin-1',
-    username: 'sintsovro@rsp-m.ru',
-    email: 'sintsovro@rsp-m.ru',
+    id: 'admin-maeestro',
+    username: 'maeestro@list.ru',
+    email: 'maeestro@list.ru',
     password: 'Rspt2026',
-    role: 'Генеральный директор',
+    role: 'Администратор',
     firstName: 'Руслан',
     lastName: 'Синцов',
     position: 'Руководитель',
@@ -56,20 +55,17 @@ const DEFAULT_USERS: IStoredUser[] = [
   },
 ];
 
-// Вспомогательные функции работы с localStorage
 const getStoredUsers = (): IStoredUser[] => {
   try {
     const raw = localStorage.getItem(USERS_STORAGE_KEY);
     const localUsers: IStoredUser[] = raw ? JSON.parse(raw) : [];
-
-    // Объединяем предустановленных пользователей с теми, кто зарегистрировался локально
-    const mergedUsers = [...DEFAULT_USERS];
+    const merged = [...DEFAULT_USERS];
     for (const user of localUsers) {
-      if (!mergedUsers.some((u) => u.email.toLowerCase() === user.email.toLowerCase())) {
-        mergedUsers.push(user);
+      if (!merged.some((u) => u.email.toLowerCase() === user.email.toLowerCase())) {
+        merged.push(user);
       }
     }
-    return mergedUsers;
+    return merged;
   } catch {
     return [...DEFAULT_USERS];
   }
@@ -79,56 +75,39 @@ const saveStoredUsers = (users: IStoredUser[]) => {
   localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(users));
 };
 
-const delay = (ms = 300) => new Promise((resolve) => setTimeout(resolve, ms));
-
-// API методы
 export const authApi = {
-  // Регистрация нового локального пользователя
   async register(data: IRegistrationData): Promise<IAuthResponse> {
-    await delay();
-
     const users = getStoredUsers();
     const emailNormalized = data.email.trim().toLowerCase();
 
     if (users.some((u) => u.email.toLowerCase() === emailNormalized)) {
-      throw {
-        response: {
-          data: { message: 'Пользователь с таким email уже зарегистрирован' },
-        },
-      };
+      throw new Error('Пользователь с таким email уже зарегистрирован');
     }
 
     const newUser: IStoredUser = {
-      id: Date.now().toString(),
-      username: data.username || emailNormalized.split('@')[0],
+      id: `user-${Date.now()}`,
+      username: emailNormalized,
       email: emailNormalized,
       password: data.password,
       role: data.role || 'Технолог',
-      firstName: data.firstName || '',
-      lastName: data.lastName || '',
-      position: data.position || '',
-      department: data.department || '',
+      firstName: data.firstName.trim(),
+      lastName: data.lastName.trim(),
+      position: data.position.trim(),
+      department: data.department || 'РСП-Т',
       isActive: true,
     };
 
     users.push(newUser);
     saveStoredUsers(users);
 
-    const token = `local-token-${newUser.id}`;
+    const token = `token:${newUser.id}`;
     localStorage.setItem(TOKEN_STORAGE_KEY, token);
 
     const { password, ...userWithoutPassword } = newUser;
-    return {
-      token,
-      user: userWithoutPassword,
-      message: 'Регистрация прошла успешно',
-    };
+    return { token, user: userWithoutPassword, message: 'Регистрация успешна' };
   },
 
-  // Вход
   async login(data: ILoginData): Promise<IAuthResponse> {
-    await delay();
-
     const users = getStoredUsers();
     const emailNormalized = data.email.trim().toLowerCase();
 
@@ -137,49 +116,38 @@ export const authApi = {
     );
 
     if (!foundUser) {
-      throw {
-        response: {
-          data: { message: 'Неверный email или пароль' },
-        },
-      };
+      throw new Error('Неверный email или пароль');
     }
 
-    const token = `local-token-${foundUser.id}`;
+    const token = `token:${foundUser.id}`;
     localStorage.setItem(TOKEN_STORAGE_KEY, token);
 
     const { password, ...userWithoutPassword } = foundUser;
-    return {
-      token,
-      user: userWithoutPassword,
-      message: 'Вход выполнен успешно',
-    };
+    return { token, user: userWithoutPassword, message: 'Вход выполнен' };
   },
 
-  // Получение текущего пользователя по токену
   async getCurrentUser(): Promise<IUser> {
-    await delay(100);
-
     const token = localStorage.getItem(TOKEN_STORAGE_KEY);
-    if (!token || !token.startsWith('local-token-')) {
-      throw { response: { status: 401, data: { message: 'Не авторизован' } } };
+    if (!token || !token.startsWith('token:')) {
+      throw new Error('Не авторизован');
     }
 
-    const userId = token.replace('local-token-', '');
+    const userId = token.replace('token:', '');
     const users = getStoredUsers();
     const foundUser = users.find((u) => u.id === userId);
 
     if (!foundUser) {
       localStorage.removeItem(TOKEN_STORAGE_KEY);
-      throw { response: { status: 401, data: { message: 'Пользователь не найден' } } };
+      throw new Error('Пользователь не найден');
     }
 
     const { password, ...userWithoutPassword } = foundUser;
     return userWithoutPassword;
   },
 
-  // Выход
   logout() {
     localStorage.removeItem(TOKEN_STORAGE_KEY);
+    localStorage.removeItem('token');
   },
 };
 
