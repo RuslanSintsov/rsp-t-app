@@ -1,12 +1,12 @@
-:root {
-  --primary-color: #ff4d00;
-  --background-color: rgba(0, 0, 0, 0.8);
-  --text-color: #fff;
-  --header-height: 60px;
-  --accent-color: #ff4d00;
-  --text-primary: #ffffff;
-  --text-secondary: rgba(255, 255, 255, 0.8);
-  --bg-light: rgba(0, 0, 0, 0.85);
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+  background-color: #f1f5f9;
+  color: #1e293b;
 }
 
 .app {
@@ -15,169 +15,97 @@
   flex-direction: column;
 }
 
-.app::before {
-  content: '';
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.7)),
-              url('./assets/background.jpg') no-repeat center center fixed;
-  background-size: cover;
-  z-index: -1;
-}
-
-body {
-  margin: 0;
-  padding: 0;
-  color: var(--text-color);
-}
-
 .header {
-  background: white;
-  padding: 1rem;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
   display: flex;
   justify-content: space-between;
   align-items: center;
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  z-index: 1000;
+  padding: 0.75rem 1.25rem;
+  background-color: #ffffff;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  gap: 0.5rem;
 }
 
-.header-content {
-  max-width: 1200px;
-  margin: 0 auto;
+.auth-buttons {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  gap: 0.65rem;
 }
 
-.header h1 {
-  margin: 0;
-  font-size: 1.5rem;
-  color: var(--primary-color);
+.user-info {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: #475569;
 }
 
-.menu-button {
-  background: none;
-  border: none;
+.auth-button {
+  padding: 0.45rem 0.9rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 0.85rem;
+  font-weight: 600;
   cursor: pointer;
-  padding: 0.5rem;
-  display: none;
 }
 
-.menu-icon {
-  display: block;
-  width: 24px;
-  height: 2px;
-  background-color: #333;
-  position: relative;
-  transition: background-color 0.2s;
-}
-
-.menu-icon::before,
-.menu-icon::after {
-  content: '';
-  position: absolute;
-  width: 100%;
-  height: 2px;
-  background-color: #333;
-  transition: transform 0.2s;
-}
-
-.menu-icon::before {
-  top: -6px;
-}
-
-.menu-icon::after {
-  bottom: -6px;
-}
-
-.navigation {
-  background-color: #fff;
-  padding: 1rem;
-  position: fixed;
-  top: 60px;
-  right: -250px;
-  width: 250px;
-  height: calc(100vh - 60px);
-  transition: right 0.3s ease;
-  box-shadow: -2px 0 4px rgba(0, 0, 0, 0.1);
-}
-
-.navigation.open {
-  right: 0;
-}
-
-.navigation ul {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-
-.navigation li {
-  margin-bottom: 0.5rem;
-}
-
-.navigation a {
-  color: #333;
-  text-decoration: none;
-  display: block;
-  padding: 0.5rem;
-  border-radius: 4px;
-  transition: background-color 0.2s;
-}
-
-.navigation a:hover {
-  background-color: #f0f0f0;
+.auth-button:hover {
+  background: #e2e8f0;
 }
 
 .main-content {
   flex: 1;
-  padding: 5rem 2rem 2rem;
-  background-color: #f8f9fa;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  width: 100%;
 }
 
+/* Карточка приветствия и входа строго по центру */
 .welcome-section {
-  max-width: 800px;
-  margin: 2rem auto;
+  background: #ffffff;
+  padding: 2.25rem 1.75rem;
+  border-radius: 14px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
   text-align: center;
+  width: 100%;
+  max-width: 420px;
+  margin: auto;
 }
 
 .welcome-section h1 {
-  font-size: 2.5rem;
-  color: #333;
-  margin-bottom: 1rem;
+  margin: 0 0 0.6rem;
+  font-size: 1.65rem;
+  color: #0f172a;
 }
 
 .welcome-section p {
-  font-size: 1.2rem;
-  color: #666;
-  margin-bottom: 2rem;
+  margin: 0 0 1.75rem;
+  color: #64748b;
+  font-size: 0.95rem;
 }
 
 .welcome-buttons {
   display: flex;
-  gap: 1rem;
-  justify-content: center;
+  flex-direction: column;
+  gap: 0.75rem;
 }
 
 .welcome-button {
-  padding: 0.75rem 1.5rem;
+  width: 100%;
+  padding: 0.85rem;
   border: none;
-  border-radius: 4px;
+  border-radius: 8px;
   font-size: 1rem;
+  font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.3s ease;
+  transition: background-color 0.2s;
 }
 
 .welcome-button.login {
   background-color: #0066cc;
-  color: white;
+  color: #ffffff;
 }
 
 .welcome-button.login:hover {
@@ -185,177 +113,83 @@ body {
 }
 
 .welcome-button.register {
-  background-color: #28a745;
-  color: white;
+  background-color: #f1f5f9;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
 }
 
 .welcome-button.register:hover {
-  background-color: #218838;
-}
-
-.dashboard {
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 2rem;
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
-}
-
-.dashboard h2 {
-  color: #333;
-  margin-bottom: 1rem;
-}
-
-.modal {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.5);
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  z-index: 1000;
-}
-
-.modal-content {
-  background: white;
-  border-radius: 8px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-  width: 100%;
-  max-width: 500px;
-  margin: 2rem;
-  animation: slideIn 0.3s ease-out;
-}
-
-@keyframes slideIn {
-  from {
-    transform: translateY(-20px);
-    opacity: 0;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
-}
-
-@media (max-width: 768px) {
-  .menu-button {
-    display: block;
-  }
-
-  .navigation {
-    display: none;
-  }
-
-  .navigation.open {
-    display: block;
-  }
-
-  .welcome-buttons {
-    flex-direction: column;
-  }
-
-  .welcome-button {
-    width: 100%;
-  }
-}
-
-.auth-buttons {
-  display: flex;
-  gap: 1rem;
-  align-items: center;
-}
-
-.user-info {
-  font-size: 0.9rem;
-  color: #666;
-}
-
-.auth-button {
-  padding: 0.5rem 1rem;
-  border: none;
-  border-radius: 4px;
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: background-color 0.3s ease;
-}
-
-.auth-button.login {
-  background-color: #0066cc;
-  color: white;
-}
-
-.auth-button.login:hover {
-  background-color: #0052a3;
-}
-
-.auth-button.register {
-  background-color: #28a745;
-  color: white;
-}
-
-.auth-button.register:hover {
-  background-color: #218838;
-}
-
-.loading-screen {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  background-color: #f5f5f5;
-  z-index: 1000;
-}
-
-.loading-spinner {
-  width: 50px;
-  height: 50px;
-  border: 5px solid #f3f3f3;
-  border-top: 5px solid #3498db;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-  margin-bottom: 1rem;
-}
-
-@keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+  background-color: #e2e8f0;
 }
 
 .error-message {
-  position: fixed;
-  top: 1rem;
-  left: 50%;
-  transform: translateX(-50%);
-  background-color: #ff6b6b;
-  color: white;
-  padding: 1rem 2rem;
-  border-radius: 4px;
+  background-color: #fee2e2;
+  color: #991b1b;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  margin-bottom: 1rem;
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: 1rem;
-  z-index: 1000;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  width: 100%;
+  max-width: 420px;
+  font-size: 0.9rem;
 }
 
 .error-message button {
   background: none;
   border: none;
-  color: white;
+  color: inherit;
+  font-size: 1.1rem;
   cursor: pointer;
-  font-size: 1.2rem;
-  padding: 0;
-  margin: 0;
 }
 
-.error-message button:hover {
-  opacity: 0.8;
+/* Модальные окна входа и регистрации */
+.modal {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem;
+  z-index: 1000;
+  overflow-y: auto;
+}
+
+.modal-content {
+  width: 100%;
+  max-width: 460px;
+  margin: auto;
+}
+
+.loading-screen {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #475569;
+}
+
+@media (max-width: 480px) {
+  .header {
+    padding: 0.65rem 0.85rem;
+  }
+
+  .user-info {
+    font-size: 0.75rem;
+    max-width: 160px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .welcome-section {
+    padding: 1.75rem 1.25rem;
+  }
+
+  .welcome-section h1 {
+    font-size: 1.4rem;
+  }
 }
