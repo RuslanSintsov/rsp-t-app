@@ -32,36 +32,20 @@ function App() {
 
   return (
     <div className="app">
-      <header className="header">
+            <header className="header">
         <Logo />
-        <div className="auth-buttons">
-          {isAuthenticated ? (
-            <>
-              <span className="user-info">
-                {user?.firstName} {user?.lastName} ({user?.role})
-              </span>
-              <button onClick={logout} className="auth-button">
-                Выйти
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                onClick={() => setShowLogin(true)}
-                className="auth-button login"
-              >
-                Войти
-              </button>
-              <button
-                onClick={() => setShowRegistration(true)}
-                className="auth-button register"
-              >
-                Регистрация
-              </button>
-            </>
-          )}
-        </div>
+        {isAuthenticated && (
+          <div className="auth-buttons">
+            <span className="user-info">
+              {user?.firstName} {user?.lastName} ({user?.role})
+            </span>
+            <button onClick={logout} className="auth-button">
+              Выйти
+            </button>
+          </div>
+        )}
       </header>
+
 
       <main className="main-content">
         {error && (
