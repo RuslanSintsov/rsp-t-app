@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { authApi } from '../services/api';
+import { authApi, ALLOWED_ROLES } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import './RegistrationForm.css';
 
@@ -15,7 +15,7 @@ interface RegistrationFormData {
   firstName: string;
   lastName: string;
   phone: string;
-  position: string;
+  role: string;
 }
 
 interface ValidationErrors {
@@ -25,7 +25,7 @@ interface ValidationErrors {
   firstName?: string;
   lastName?: string;
   phone?: string;
-  position?: string;
+  role?: string;
 }
 
 const RegistrationForm: React.FC<RegistrationFormProps> = ({ onClose, onError }) => {
@@ -38,7 +38,7 @@ const RegistrationForm: React.FC<RegistrationFormProps> = ({ onClose, onError })
     firstName: '',
     lastName: '',
     phone: '',
-    position: ''
+    role: ALLOWED_ROLES[0],
   });
 
   const [errors, setErrors] = useState<ValidationErrors>({});
@@ -46,32 +46,17 @@ const RegistrationForm: React.FC<RegistrationFormProps> = ({ onClose, onError })
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const validateEmail = (email: string): boolean => {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email.trim());
-  };
-
-  const validatePassword = (password: string): boolean => {
-    const passwordRegex = /^(?=.*[A-Za-zА-Яа-я])(?=.*\d).{6,}$/;
-    return passwordRegex.test(password);
-  };
-
-  const validatePhone = (phone: string): boolean => {
-    const digitsOnly = phone.replace(/\D/g, '');
-    return digitsOnly.length >= 10 && digitsOnly.length <= 12;
-  };
-
   const validateForm = (): boolean => {
     const newErrors: ValidationErrors = {};
     let isValid = true;
 
-    if (!validateEmail(formData.email)) {
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())) {
       newErrors.email = 'Введите корректный email адрес';
       isValid = false;
     }
 
-    if (!validatePassword(formData.password)) {
-      newErrors.password = 'Пароль должен содержать минимум 6 символов, 1 букву и 1 цифру';
+    if (!/^(?=.*[A-Za-zА-Яа-я])(?=.*\d).{6,}$/.test(formData.password)) {
+      newErrors.password = 'Минимум 6 символов, 1 буква и 1 цифра';
       isValid = false;
     }
 
@@ -80,23 +65,24 @@ const RegistrationForm: React.FC<RegistrationFormProps> = ({ onClose, onError })
       isValid = false;
     }
 
-    if (formData.firstName.trim().length < 2) {
-      newErrors.firstName = 'Имя должно содержать минимум 2 символа';
+    if (formData.firstName.trim().length < 1) {
+      newErrors.firstName = 'Укажите имя (или инициалы)';
       isValid = false;
     }
 
     if (formData.lastName.trim().length < 2) {
-      newErrors.lastName = 'Фамилия должна содержать минимум 2 символа';
+      newErrors.lastName = 'Укажите фамилию';
       isValid = false;
     }
 
-    if (!validatePhone(formData.phone)) {
-      newErrors.phone = 'Введите корректный номер телефона (10–11 цифр)';
+    const digitsOnly = formData.phone.replace(/\D/g, '');
+    if (digitsOnly.length < 10 || digitsOnly.length > 12) {
+      newErrors.phone = 'Введите корректный номер телефона';
       isValid = false;
     }
 
-    if (formData.position.trim().length < 2) {
-      newErrors.position = 'Укажите должность';
+    if (!formData.role) {
+      newErrors.role = 'Выберите должность';
       isValid = false;
     }
 
@@ -104,26 +90,17 @@ const RegistrationForm: React.FC<RegistrationFormProps> = ({ onClose, onError })
     return isValid;
   };
 
-  const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
     if (errors[name as keyof ValidationErrors]) {
-      setErrors(prev => ({
-        ...prev,
-        [name]: undefined
-      }));
+      setErrors((prev) => ({ ...prev, [name]: undefined }));
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    if (!validateForm()) {
-      return;
-    }
+    if (!validateForm()) return;
 
     setIsLoading(true);
     try {
@@ -132,28 +109,101 @@ const RegistrationForm: React.FC<RegistrationFormProps> = ({ onClose, onError })
         password: formData.password,
         firstName: formData.firstName.trim(),
         lastName: formData.lastName.trim(),
-        position: formData.position.trim(),
+        phone: formData.phone.trim(),
+        position: formData.role,
         username: formData.email.trim(),
-        role: 'Технолог',
-        department: 'Не указан'
+        role: formData.role,
+        department: 'РСП-Т',
       });
       await checkAuth();
       onClose();
     } catch (err: unknown) {
-      const apiErr = err as { response?: { data?: { message?: string } } };
       const errorMessage =
-        apiErr?.response?.data?.message ||
-        (err instanceof Error ? err.message : 'Ошибка при регистрации');
+        err instanceof Error ? err.message : 'Ошибка при регистрации';
       onError(errorMessage);
+      onClose();
     } finally {
       setIsLoading(false);
     }
   };
-
   return (
     <div className="registration-form-container">
       <form className="registration-form" onSubmit={handleSubmit} noValidate>
         <h2>Регистрация</h2>
+
+        <div className="form-group">
+          <label htmlFor="role">Должность:</label>
+          <select
+            id="role"
+            name="role"
+            value={formData.role}
+            onChange={handleChange}
+            disabled={isLoading}
+            style={{
+              width: '100%',
+              padding: '0.75rem',
+              border: '1px solid #ddd',
+              borderRadius: '4px',
+              fontSize: '1rem',
+              background: '#fff',
+            }}
+          >
+            {ALLOWED_ROLES.map((r) => (
+              <option key={r} value={r}>
+                {r}
+              </option>
+            ))}
+          </select>
+          {errors.role && <span className="error-message">{errors.role}</span>}
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="lastName">Фамилия:</label>
+          <input
+            type="text"
+            id="lastName"
+            name="lastName"
+            placeholder="Например: Синцов"
+            value={formData.lastName}
+            onChange={handleChange}
+            className={errors.lastName ? 'error' : ''}
+            disabled={isLoading}
+            required
+          />
+          {errors.lastName && <span className="error-message">{errors.lastName}</span>}
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="firstName">Имя (или инициалы):</label>
+          <input
+            type="text"
+            id="firstName"
+            name="firstName"
+            placeholder="Например: Руслан или Р.О."
+            value={formData.firstName}
+            onChange={handleChange}
+            className={errors.firstName ? 'error' : ''}
+            disabled={isLoading}
+            required
+          />
+          {errors.firstName && <span className="error-message">{errors.firstName}</span>}
+        </div>
+
+        <div className="form-group">
+          <label htmlFor="phone">Телефон:</label>
+          <input
+            type="tel"
+            id="phone"
+            name="phone"
+            placeholder="+79025437483"
+            value={formData.phone}
+            onChange={handleChange}
+            className={errors.phone ? 'error' : ''}
+            disabled={isLoading}
+            required
+          />
+          {errors.phone && <span className="error-message">{errors.phone}</span>}
+        </div>
 
         <div className="form-group">
           <label htmlFor="email">Email:</label>
@@ -220,70 +270,9 @@ const RegistrationForm: React.FC<RegistrationFormProps> = ({ onClose, onError })
           {errors.confirmPassword && <span className="error-message">{errors.confirmPassword}</span>}
         </div>
 
-        <div className="form-group">
-          <label htmlFor="firstName">Имя:</label>
-          <input
-            type="text"
-            id="firstName"
-            name="firstName"
-            value={formData.firstName}
-            onChange={handleChange}
-            className={errors.firstName ? 'error' : ''}
-            disabled={isLoading}
-            required
-          />
-          {errors.firstName && <span className="error-message">{errors.firstName}</span>}
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="lastName">Фамилия:</label>
-          <input
-            type="text"
-            id="lastName"
-            name="lastName"
-            value={formData.lastName}
-            onChange={handleChange}
-            className={errors.lastName ? 'error' : ''}
-            disabled={isLoading}
-            required
-          />
-          {errors.lastName && <span className="error-message">{errors.lastName}</span>}
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="phone">Телефон:</label>
-          <input
-            type="tel"
-            id="phone"
-            name="phone"
-            placeholder="+7 999 123-45-67"
-            value={formData.phone}
-            onChange={handleChange}
-            className={errors.phone ? 'error' : ''}
-            disabled={isLoading}
-            required
-          />
-          {errors.phone && <span className="error-message">{errors.phone}</span>}
-        </div>
-
-        <div className="form-group">
-          <label htmlFor="position">Должность:</label>
-          <input
-            type="text"
-            id="position"
-            name="position"
-            value={formData.position}
-            onChange={handleChange}
-            className={errors.position ? 'error' : ''}
-            disabled={isLoading}
-            required
-          />
-          {errors.position && <span className="error-message">{errors.position}</span>}
-        </div>
-
         <div className="form-actions">
           <button type="submit" className="submit-button" disabled={isLoading}>
-            {isLoading ? 'Регистрация...' : 'Зарегистрироваться'}
+            {isLoading ? 'Отправка...' : 'Зарегистрироваться'}
           </button>
           <button type="button" className="cancel-button" onClick={onClose} disabled={isLoading}>
             Отмена
@@ -295,3 +284,4 @@ const RegistrationForm: React.FC<RegistrationFormProps> = ({ onClose, onError })
 };
 
 export default RegistrationForm;
+
