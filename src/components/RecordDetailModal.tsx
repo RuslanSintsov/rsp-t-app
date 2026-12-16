@@ -7,18 +7,21 @@ import {
 
 interface RecordDetailModalProps {
   record: WeldingRecord;
+  canEdit: boolean;
   canDelete: boolean;
   onEdit: (rec: WeldingRecord) => void;
   onDelete: (id: string) => void;
   onClose: () => void;
 }
 
+
 const RecordDetailModal: React.FC<RecordDetailModalProps> = ({
-  record,
-  canDelete,
-  onEdit,
-  onDelete,
-  onClose,
+  record, 
+  canEdit, 
+  canDelete, 
+  onEdit, 
+  onDelete, 
+  onClose 
 }) => {
   return (
     <div className="wd-modal" onClick={onClose}>
@@ -97,10 +100,12 @@ const RecordDetailModal: React.FC<RecordDetailModalProps> = ({
           </a>
         )}
 
-        <div className="wd-modal-actions">
-          <button className="wd-edit-btn" onClick={() => onEdit(record)}>
-            ✏️ Редактировать
-          </button>
+                <div className="wd-modal-actions">
+          {canEdit && (
+            <button className="wd-edit-btn" onClick={() => onEdit(record)}>
+              ✏️ Редактировать
+            </button>
+          )}
           {canDelete && (
             <button className="wd-del-btn" onClick={() => onDelete(record.id)}>
               Удалить
